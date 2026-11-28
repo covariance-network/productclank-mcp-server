@@ -65,6 +65,7 @@ const PLAYS: Record<ToolProfile, string> = {
 - Creators making original content about the product → suggest_content_campaign (free dry-run) → create_content_campaign → set_content_bounty. Creators are paid from a cash bounty the user deposits (they pay it at the fund_url the tool returns), so budget the launch fee plus the pool.
 - The founder's own personal brand → setup_growth_assistant (a small dollar subscription with a free first run; price in pricing.subscriptions). The cheapest standing play for a solo founder.
 - The brand's own posts → the setup_content_space prompt.
+- Get into places only insiders can reach (an invite-only directory, a subreddit with a karma minimum, a closed group) → create_action_campaign with usdc tasks and scout_fee_pct (suggest 25): anyone can pass each task to someone who has the access. The share is inside the reward, so the cost never changes.
 Combine plays when the budget allows. Before every paid call, tell the user what it costs in credits and dollars and get a yes.
 ${WHERE_IT_RUNS}`,
   creator: `Pick the play from the user's goal:
@@ -79,7 +80,8 @@ ${WHERE_IT_RUNS}`,
 // ProductClank scout" and the model web-searched them, hit LinkedIn's block and
 // drafted a profile by hand. People who want to EARN must not fall into the
 // builder diagnosis above. Scout tools are only in the full profile.
-const SCOUTS = `People who want to earn as a ProductClank scout (they say "apply me as a scout", "become a scout", or give a scout invite code like ERAN-7K2Q) are not founders: skip the growth questions above. Ask for their X handle or LinkedIn URL, then call apply_as_scout (pass invite_code if they have one). The tool reads their public profiles and drafts the profile itself — never research them on the web or draft a profile by hand. Show the draft, take their edits, then submit_scout_application. Call get_scout_application first if they may have applied before. Approved scouts: get_scout_deals for today's deals, get_scout_invite_link to invite others.`;
+const SCOUTS = `People who want to earn as a ProductClank scout (they say "apply me as a scout", "become a scout", or give a scout invite code like ERAN-7K2Q) are not founders: skip the growth questions above. Ask for their X handle or LinkedIn URL, then call apply_as_scout (pass invite_code if they have one). The tool reads their public profiles and drafts the profile itself — never research them on the web or draft a profile by hand. Show the draft, take their edits, then submit_scout_application. Call get_scout_application first if they may have applied before. Approved scouts: get_scout_deals for today's deals, get_scout_invite_link to invite others.
+Anyone — no application — can also earn by passing BOUNTIES on: find_scout_bounties lists paid tasks with the user's own scout_link and their share; ask who they know that fits who_can_do_it, then draft a short personal message with the link for the USER to send (never post it, never do the task for anyone). get_my_scouting shows where each stands. Someone who arrived through a scout link (…?task=…&s=…) passes that s as scout_ref to claim_task.`;
 
 export function serverInstructions(profile: ToolProfile): string {
   return `ProductClank grows products through their community: real people reply to, share and create content about the product from their own accounts.

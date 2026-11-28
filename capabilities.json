@@ -477,6 +477,20 @@
       "note": "Free. add / edit / close; locked fields while held; funded pool immutable."
     },
     {
+      "method": "GET",
+      "path": "/agents/campaigns/actions/{campaignId}/refund",
+      "mcp": "live",
+      "tool": "choose_refund",
+      "note": "Free. Unspent bounty after conclude: credits preview, cash eligibility, deadline."
+    },
+    {
+      "method": "POST",
+      "path": "/agents/campaigns/actions/{campaignId}/refund",
+      "mcp": "live",
+      "tool": "choose_refund",
+      "note": "Free. credits (now, idempotent) or cash (>= $100, admin pays minus fees). Ask the user."
+    },
+    {
       "method": "POST",
       "path": "/agents/campaigns/{campaignId}/submissions/{submissionId}/review",
       "mcp": "live",
@@ -488,7 +502,28 @@
       "path": "/agents/participate/campaigns/{campaignId}/tasks/{taskId}/claim",
       "mcp": "live",
       "tool": "claim_task",
-      "note": "Free. Hold an exclusive task (attest_member + profile_url); returns draft + tracked link."
+      "note": "Free. Hold an exclusive task (attest_member + profile_url); returns draft + tracked link. Optional scout_ref keeps the scout's credit (recorded before the claim)."
+    },
+    {
+      "method": "GET",
+      "path": "/agents/participate/scout-bounties",
+      "mcp": "live",
+      "tool": "find_scout_bounties",
+      "note": "Free. Open scout-fee tasks the user can see (public + their spaces, never their own), each with split + the user's own scout_link."
+    },
+    {
+      "method": "GET",
+      "path": "/agents/participate/campaigns/{campaignId}/tasks/{taskId}/scout-link",
+      "mcp": "live",
+      "tool": "get_task_scout_link",
+      "note": "Free. The user's scout link + split for one task; owner refused."
+    },
+    {
+      "method": "GET",
+      "path": "/agents/participate/scouting",
+      "mcp": "live",
+      "tool": "get_my_scouting",
+      "note": "Free. The tasks the user scouted and where each stands."
     },
     {
       "method": "POST",

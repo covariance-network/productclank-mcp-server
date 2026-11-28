@@ -24,6 +24,10 @@ export interface ActionTaskInput {
   mode?: "exclusive" | "open";
   max_completions?: number;
   claim_ttl_hours?: number;
+  /** usdc only, 1–50: scout share INSIDE the reward for whoever finds the doer. */
+  scout_fee_pct?: number;
+  /** usdc only, 0–30: days an approved payout waits and is paid only if still live (7 by default with a scout fee). */
+  payout_hold_days?: number;
 }
 
 type Json = Record<string, unknown>;
@@ -103,13 +107,47 @@ export function claimTask(params: {
   taskId: string;
   profileUrl?: string;
   attestMember?: boolean;
+  /** The `s` value of the scout link the user came through. */
+  scoutRef?: string;
 }): Promise<Json> {
   return request(params.callerUserId, `/agents/participate/campaigns/${params.campaignId}/tasks/${params.taskId}/claim`, {
     method: "POST",
     body: JSON.stringify({
       ...(params.profileUrl ? { profile_url: params.profileUrl } : {}),
       ...(params.attestMember !== undefined ? { attest_member: params.attestMember } : {}),
+      ...(params.scoutRef ? { scout_ref: params.scoutRef } : {}),
     }),
+  });
+}
+
+// ─── Scout bounties (scout-fee tasks) ────────────────────────────────────────
+
+export function findScoutBounties(params: { callerUserId: string }): Promise<Json> {
+  return request(params.callerUserId, "/agents/participate/scout-bounties", { method: "GET" });
+}
+
+export function getTaskScoutLink(params: { callerUserId: string; campaignId: string; taskId: string }): Promise<Json> {
+  return request(params.callerUserId, `/agents/participate/campaigns/${params.campaignId}/tasks/${params.taskId}/scout-link`, {
+    method: "GET",
+  });
+}
+
+export function getMyScouting(params: { callerUserId: string }): Promise<Json> {
+  return request(params.callerUserId, "/agents/participate/scouting", { method: "GET" });
+}
+
+export function getActionCampaignRefund(params: { callerUserId: string; campaignId: string }): Promise<Json> {
+  return request(params.callerUserId, `/agents/campaigns/actions/${params.campaignId}/refund`, { method: "GET" });
+}
+
+export function chooseActionCampaignRefund(params: {
+  callerUserId: string;
+  campaignId: string;
+  choice: "credits" | "cash";
+}): Promise<Json> {
+  return request(params.callerUserId, `/agents/campaigns/actions/${params.campaignId}/refund`, {
+    method: "POST",
+    body: JSON.stringify({ choice: params.choice }),
   });
 }
 
