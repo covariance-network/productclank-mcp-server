@@ -235,6 +235,7 @@ export function registerPlaybook(
 | review_posts | 2 per post (dry_run billed too) |
 | regenerate_replies | 5 per reply |
 | edit_reply (rewrite one draft) | free |
+| skip_posts (delete posts the user skips) | free |
 | publish_posts (release approved drafts of a private campaign to the community) | free — then 20 per reply the community posts |
 | add_delegate | free |${BOOST_CAPABILITY_ROW[profile]}
 

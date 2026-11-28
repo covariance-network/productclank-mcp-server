@@ -281,6 +281,26 @@ export function regenerateReplies(params: {
   });
 }
 
+export interface SkipPostsResult {
+  deleted: number;
+  deleted_ids: string[];
+  blocked: Array<{ post_id: string; reason: "claimed" | "reserved" }>;
+  not_found: string[];
+  [key: string]: unknown;
+}
+
+/** Free. Deletes posts the user skipped + their unclaimed drafts; claimed/reserved posts come back in `blocked`. */
+export function skipPosts(params: {
+  callerUserId: string;
+  campaignId: string;
+  postIds: string[];
+}): Promise<SkipPostsResult> {
+  return request(params.callerUserId, `/agents/campaigns/${params.campaignId}/skip-posts`, {
+    method: "POST",
+    body: JSON.stringify({ post_ids: params.postIds }),
+  });
+}
+
 export function addDelegate(params: {
   callerUserId: string;
   campaignId: string;
