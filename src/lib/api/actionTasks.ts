@@ -84,6 +84,30 @@ export function updateActionTasks(params: {
   });
 }
 
+/**
+ * Set the scout terms on existing tasks. Same PATCH as updateActionTasks, but
+ * only the two scout fields — a separate entry point so a separate tool can
+ * reach clients that cached update_action_tasks' schema before these fields
+ * existed. The app refuses tasks that are held or have an approval.
+ */
+export function setScoutTerms(params: {
+  callerUserId: string;
+  campaignId: string;
+  taskIds: string[];
+  scoutFeePct: number;
+  payoutHoldDays?: number;
+}): Promise<Json> {
+  return updateActionTasks({
+    callerUserId: params.callerUserId,
+    campaignId: params.campaignId,
+    edit: params.taskIds.map((task_id) => ({
+      task_id,
+      scout_fee_pct: params.scoutFeePct,
+      ...(params.payoutHoldDays !== undefined ? { payout_hold_days: params.payoutHoldDays } : {}),
+    })),
+  });
+}
+
 export function getActionCampaignResults(params: { callerUserId: string; campaignId: string }): Promise<Json> {
   return request(params.callerUserId, `/agents/campaigns/actions/${params.campaignId}`, { method: "GET" });
 }

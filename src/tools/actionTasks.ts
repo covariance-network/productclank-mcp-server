@@ -9,7 +9,8 @@
  * Participant tools: claim_task, release_task, upload_proof_screenshot (proof
  * itself goes through submit_campaign_work with task_id).
  * Scout bounties (cash tasks with scout_fee_pct): find_scout_bounties,
- * get_task_scout_link, get_my_scouting (anyone can scout); choose_refund (owner).
+ * get_task_scout_link, get_my_scouting (anyone can scout); set_scout_terms,
+ * choose_refund (owner).
  * Planning guidelines: the resource productclank://guides/action-campaign.
  */
 
@@ -53,7 +54,8 @@ An action campaign is a list of tasks. Each task is ONE action in ONE place, don
 - Show each proof to the user before review_submissions — approving pays.
 
 ## 7. Let scouts help (cash tasks only)
-- Some places need access the user's network may not have: an invite-only directory, a subreddit with a karma minimum, a closed group. Set \`scout_fee_pct\` (25 is the default to suggest): ANYONE can then pass the task to someone who has that access and earn that share when it is done.
+- Some places need access the user's network may not have: an invite-only directory, a subreddit with a karma minimum, a closed group. Give those cash tasks a scout share (25% is the default to suggest): ANYONE can then pass the task to someone who has that access and earn that share when it is done.
+- How: create the campaign with create_action_campaign, then call set_scout_terms (campaign_id, scout_fee_pct, optional task_ids and payout_hold_days). It works before or after publish, while nobody holds the task.
 - The share is INSIDE the reward, not on top: a $200 task with 25% pays $150 to the doer and $50 to the scout. A doer who found it alone gets the full $200. The user's cost never changes.
 - \`payout_hold_days\` (7 by default with a scout fee): an approved payout waits that long and is paid only if the result is still up (posts that mods remove are voided and the task reopens).
 - Each proof gets an AI pre-review (a few credits, see check_balance). It is a suggestion: the user still approves.
@@ -110,7 +112,7 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Create an action campaign (tasks: one action in one place)",
       description:
-        `A list of concrete tasks, each ONE action in ONE place done by a community member from their own account: "post our launch in the FraCMO Slack #intros", "list us on this directory", "submit us to this newsletter". Use it when the user's buyers gather in specific communities, newsletters or directories, and a member posting there beats an ad. NOT for several people replying to, quoting or reposting ONE social post — that is boost_post (it takes space_id too); here every task needs its own place. Read ${ACTION_GUIDE_URI} first and plan the list WITH the user. TWO STEPS: (1) call without confirmed — a FREE dry run: every task is checked (duplicate places, places in the 14-day cooldown, open tasks in communities), and you get the publish price (credits per task) and the cash deposit for usdc tasks. Show the user the list, the warnings and the price. (2) On a yes, call again with confirmed:true: the campaign is created HELD (tasks are drafts, nothing is live, nothing charged). Then: usdc tasks → give the user fund_url to deposit; then publish_action_tasks (charges credits per task). For places the user's network can't reach (invite-only directories, karma-gated subreddits), suggest scout_fee_pct on those cash tasks so anyone can pass them on (see the guide, section 7).`,
+        `A list of concrete tasks, each ONE action in ONE place done by a community member from their own account: "post our launch in the FraCMO Slack #intros", "list us on this directory", "submit us to this newsletter". Use it when the user's buyers gather in specific communities, newsletters or directories, and a member posting there beats an ad. NOT for several people replying to, quoting or reposting ONE social post — that is boost_post (it takes space_id too); here every task needs its own place. Read ${ACTION_GUIDE_URI} first and plan the list WITH the user. TWO STEPS: (1) call without confirmed — a FREE dry run: every task is checked (duplicate places, places in the 14-day cooldown, open tasks in communities), and you get the publish price (credits per task) and the cash deposit for usdc tasks. Show the user the list, the warnings and the price. (2) On a yes, call again with confirmed:true: the campaign is created HELD (tasks are drafts, nothing is live, nothing charged). Then: usdc tasks → give the user fund_url to deposit; then publish_action_tasks (charges credits per task). For places the user's network can't reach (invite-only directories, karma-gated subreddits), give those cash tasks a scout share so anyone can pass them on: after this call, use set_scout_terms (see the guide, section 7).`,
       inputSchema: {
         title: z.string().min(1).max(120),
         brief: z.string().max(4000).optional().describe("What the campaign is for, shown to participants"),
@@ -200,6 +202,78 @@ export function registerActionTaskTools(server: McpServer): void {
         return textResult(await api.updateActionTasks({ callerUserId: userId, campaignId: campaign_id, add, edit, close }));
       } catch (error) {
         return toolError(error, "Could not change the tasks");
+      }
+    }
+  );
+
+  // ─── set_scout_terms ──────────────────────────────────────────────────────
+  // A separate tool on purpose: clients that cached create_action_campaign /
+  // update_action_tasks before scout_fee_pct existed never see the new task
+  // fields, but they DO pick up new tool names. See ./README.md.
+  server.registerTool(
+    "set_scout_terms",
+    {
+      title: "Let scouts help on action-campaign cash tasks",
+      description:
+        "Owner, free. Sets a scout share on existing usdc tasks of the user's action campaign, so ANYONE can pass a task to someone who has the access (invite-only directory, karma-gated subreddit, closed group) and earn that share when it is done. Use it after create_action_campaign (confirmed), before or after publish_action_tasks, while nobody holds the task. The share is INSIDE the reward, not on top: a $40 task at 25% pays $30 to the doer and $10 to the scout; a doer who found the task alone gets 100%. The user's cost never changes. Suggest 25. payout_hold_days (default 7 with a scout fee): an approved payout waits that long and is paid only if the result is still live. Each proof on these tasks then gets an AI pre-review charged to the owner in credits — quote the price from check_balance (pricing.action_costs) before calling, and get a yes. Omit task_ids to apply to every draft/open usdc task. Tasks that are held or have an approval come back in `refused` (their terms are locked).",
+      inputSchema: {
+        campaign_id: z.string(),
+        task_ids: z
+          .array(z.string())
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("Only these tasks. Omit for every draft/open usdc task in the campaign."),
+        scout_fee_pct: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .describe("The scout's % of each task's reward, INSIDE it (suggest 25)"),
+        payout_hold_days: z
+          .number()
+          .int()
+          .min(0)
+          .max(30)
+          .optional()
+          .describe("Days an approved payout waits and is paid only if still live. Omit to keep the task's value (7 by default with a scout fee)."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ campaign_id, task_ids, scout_fee_pct, payout_hold_days }, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        let ids = task_ids;
+        if (!ids?.length) {
+          const results = await api.getActionCampaignResults({ callerUserId: userId, campaignId: campaign_id });
+          const tasks = Array.isArray(results.tasks) ? (results.tasks as Record<string, unknown>[]) : [];
+          ids = tasks
+            .filter((t) => t.reward_kind === "usdc" && (t.status === "draft" || t.status === "open"))
+            .map((t) => String(t.task_id));
+          if (ids.length === 0) {
+            return errorResult(
+              "This campaign has no draft or open usdc tasks. A scout share is paid from a cash reward: add usdc tasks with update_action_tasks first."
+            );
+          }
+        }
+        const r = await api.setScoutTerms({
+          callerUserId: userId,
+          campaignId: campaign_id,
+          taskIds: ids,
+          scoutFeePct: scout_fee_pct,
+          payoutHoldDays: payout_hold_days,
+        });
+        const edited = Array.isArray(r.edited) ? r.edited.length : 0;
+        return textResult({
+          ...r,
+          user_note:
+            edited > 0
+              ? `Scout share set to ${scout_fee_pct}% of the reward on ${edited} task(s) (inside the reward, so your cost does not change). Each proof on these tasks gets an AI pre-review, charged in credits.`
+              : "No task changed — see `refused` for why (a held task or one with an approval keeps its terms).",
+        });
+      } catch (error) {
+        return toolError(error, "Could not set the scout terms");
       }
     }
   );
