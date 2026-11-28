@@ -618,7 +618,7 @@ export function registerCampaignTools(
     {
       title: "Read discovered posts & reply drafts",
       description:
-        "Read a campaign's discovered posts with their drafted replies. Free. Use after generate_posts to inspect what was found, then review_posts / regenerate_replies to refine.",
+        "Read a campaign's discovered posts with their drafted replies. Free. Use after generate_posts to inspect what was found, then review_posts / regenerate_replies / skip_posts to refine.",
       inputSchema: {
         campaign_id: z.string(),
         limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
@@ -720,6 +720,44 @@ export function registerCampaignTools(
         );
       } catch (error) {
         return toolError(error, "Reply regeneration failed");
+      }
+    }
+  );
+
+  server.registerTool(
+    "skip_posts",
+    {
+      title: "Skip (delete) discovered posts",
+      description:
+        "Delete discovered posts the user does not want to engage with — the same as Skip in the workbench. Free. Removes each post and its reply drafts permanently. Use it when the user reviews get_posts and says to drop, skip or remove specific posts; for AI-scored bulk cleanup use review_posts instead. Posts whose reply a community member already claimed or reserved are kept and returned in `blocked`. Get post ids from get_posts.",
+      inputSchema: {
+        campaign_id: z.string(),
+        post_ids: z.array(z.string()).min(1).max(100).describe("Post UUIDs to delete (from get_posts)"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ campaign_id, post_ids }, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        const result = await api.skipPosts({
+          callerUserId: userId,
+          campaignId: campaign_id,
+          postIds: post_ids,
+        });
+        const blockedCount = result.blocked?.length ?? 0;
+        const notFoundCount = result.not_found?.length ?? 0;
+        return textResult({
+          ...result,
+          user_note:
+            `Deleted ${result.deleted} post(s) and their drafts.` +
+            (blockedCount > 0
+              ? ` Kept ${blockedCount} post(s) because a community member already claimed or reserved its reply.`
+              : "") +
+            (notFoundCount > 0 ? ` ${notFoundCount} id(s) were not in this campaign (maybe already deleted).` : ""),
+        });
+      } catch (error) {
+        return toolError(error, "Skipping posts failed");
       }
     }
   );

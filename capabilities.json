@@ -345,6 +345,13 @@
     },
     {
       "method": "POST",
+      "path": "/agents/campaigns/{id}/skip-posts",
+      "mcp": "live",
+      "tool": "skip_posts",
+      "note": "Free. Deletes posts the user skips + their unclaimed drafts (workbench Skip). Claimed/reserved posts kept in `blocked`."
+    },
+    {
+      "method": "POST",
       "path": "/agents/campaigns/{id}/delegates",
       "mcp": "live",
       "tool": "add_delegate",

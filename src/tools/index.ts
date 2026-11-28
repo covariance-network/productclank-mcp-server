@@ -74,7 +74,7 @@ export function registerTools(
   // Members post ORIGINAL content in places they already belong to — every profile.
   registerActionTaskTools(server); // create_action_campaign, publish_action_tasks, update_action_tasks, get_action_campaign_results, review_submissions, claim_task, release_task, upload_proof_screenshot, find_scout_bounties, get_task_scout_link, get_my_scouting, choose_refund (+ resource productclank://guides/action-campaign)
   registerContentStudioTools(server); // list_content_spaces, get_content_workspace, setup_content_space, manage_content_topics, write_content_candidates, get_content_queue, get_content_draft, revise_content_draft, teach_content_voice, attach_content_image, publish_content_draft
-  registerCampaignTools(server, profile); // create/list/get_campaign, run/get_research, generate/get/review_posts, regenerate_replies, get_campaign_activity/results, update_campaign, set_campaign_schedule, add_delegate
+  registerCampaignTools(server, profile); // create/list/get_campaign, run/get_research, generate/get/review_posts, regenerate_replies, skip_posts, get_campaign_activity/results, update_campaign, set_campaign_schedule, add_delegate
   registerParticipationTools(server, profile); // find_opportunities, hold_opportunity, release_opportunity, submit_participation, get_earnings, join_space, find_open_campaigns, get_campaign_brief, submit_campaign_work, get_my_submissions
   // Scout BD outreach — not commissioned content, so not in the creator profile.
   if (profile !== "creator") registerScoutTools(server); // scout deals + earnings, apply_as_scout / get_scout_application / submit_scout_application, get_scout_invite_link
