@@ -252,6 +252,7 @@ export function registerPlaybook(
 | create_action_campaign (read productclank://guides/action-campaign first; dry run, then confirmed:true → held) | free |
 | publish_action_tasks | 20 per task opened — cash tasks also need the user's deposit at fund_url (+10%) |
 | update_action_tasks / get_action_campaign_results / review_submissions | free (approving pays the task's reward) |
+| set_scout_terms | free to set; each proof on a scout-fee task then gets an AI pre-review in credits (see check_balance) |
 | claim_task / release_task / upload_proof_screenshot (participant) | free |
 | get_content_campaign_results | free |
 

@@ -39,7 +39,7 @@ Legend: ✅ live · 🔜 planned (tier) · 🚫 excluded
 | `GET /agents/campaigns/watch-quiz/{id}` | ✅ | `get_watch_quiz_results` (free) |
 | `POST /agents/campaigns/actions` | ✅ | `create_action_campaign` (dry run free; confirmed = held, free) |
 | `POST /agents/campaigns/actions/{id}/publish` | ✅ | `publish_action_tasks` (20cr per task opened) |
-| `PATCH /agents/campaigns/actions/{id}/tasks` | ✅ | `update_action_tasks` (free) |
+| `PATCH /agents/campaigns/actions/{id}/tasks` | ✅ | `update_action_tasks` (free); `set_scout_terms` (scout share + payout hold only; free) |
 | `GET /agents/campaigns/actions/{id}` | ✅ | `get_action_campaign_results` (free) |
 | `POST /agents/campaigns/{id}/submissions/{sid}/review` | ✅ | `review_submissions` (free; approve pays the task reward) |
 | `POST /agents/participate/campaigns/{id}/tasks/{taskId}/claim` · `/release` | ✅ | `claim_task` · `release_task` (free) |

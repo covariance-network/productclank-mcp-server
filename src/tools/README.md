@@ -75,6 +75,7 @@ src/
 | `find_scout_bounties` | actionTasks | `GET /agents/participate/scout-bounties` | free |
 | `get_task_scout_link` | actionTasks | `GET /agents/participate/campaigns/{id}/tasks/{taskId}/scout-link` | free |
 | `get_my_scouting` | actionTasks | `GET /agents/participate/scouting` | free |
+| `set_scout_terms` | actionTasks | `PATCH /agents/campaigns/actions/{id}/tasks` (`edit` with `scout_fee_pct` / `payout_hold_days` only; no `task_ids` = every draft/open usdc task, read via `GET …/actions/{id}`) | free (each proof then gets an AI pre-review in credits) |
 | `choose_refund` | actionTasks | `GET` / `POST /agents/campaigns/actions/{id}/refund` | free (credits back, or cash at $100+) |
 | `upload_proof_screenshot` | actionTasks | `POST /agents/participate/proof-upload` | free |
 | `set_content_bounty` | content | `POST /agents/campaigns/content/{id}/bounty` (`dry_run` until `confirmed`) | free — the user deposits the pool at `fund_url` |
@@ -158,3 +159,18 @@ src/
    [`../../CAPABILITIES.md`](../../CAPABILITIES.md). CI (`npm run check:parity`)
    fails if the skill references an endpoint missing from `capabilities.json`.
 5. **Verify** — `npm run typecheck`.
+
+## New parameters on an existing tool don't reach stale clients
+
+Adding a parameter to an existing tool does not reach clients that cached its
+schema. A client connected before the deploy keeps the OLD input schema for a
+tool it already knows (often with `additionalProperties: false`, so the new
+field is rejected), even though it does pick up NEW tool names. When a new
+capability must work immediately, expose it as a new tool too (or tell users
+to reconnect). Example: `scout_fee_pct` on `create_action_campaign` (#83) →
+`set_scout_terms`.
+
+The server already declares `tools.listChanged` (the SDK sets it), but it
+never needs to send `notifications/tools/list_changed`: sessions live in
+memory, a redeploy drops them all, and the client re-initializes on the 404.
+Whether the client then refreshes a cached schema is up to the client.

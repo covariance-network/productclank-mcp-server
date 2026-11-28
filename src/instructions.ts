@@ -65,7 +65,7 @@ const PLAYS: Record<ToolProfile, string> = {
 - Creators making original content about the product → suggest_content_campaign (free dry-run) → create_content_campaign → set_content_bounty. Creators are paid from a cash bounty the user deposits (they pay it at the fund_url the tool returns), so budget the launch fee plus the pool.
 - The founder's own personal brand → setup_growth_assistant (a small dollar subscription with a free first run; price in pricing.subscriptions). The cheapest standing play for a solo founder.
 - The brand's own posts → the setup_content_space prompt.
-- Get into places only insiders can reach (an invite-only directory, a subreddit with a karma minimum, a closed group) → create_action_campaign with usdc tasks and scout_fee_pct (suggest 25): anyone can pass each task to someone who has the access. The share is inside the reward, so the cost never changes.
+- Get into places only insiders can reach (an invite-only directory, a subreddit with a karma minimum, a closed group) → create_action_campaign with usdc tasks, then set_scout_terms (suggest 25%): anyone can pass each task to someone who has the access. The share is inside the reward, so the cost never changes.
 Combine plays when the budget allows. Before every paid call, tell the user what it costs in credits and dollars and get a yes.
 ${WHERE_IT_RUNS}`,
   creator: `Pick the play from the user's goal:

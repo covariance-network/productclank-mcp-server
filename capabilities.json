@@ -480,8 +480,8 @@
       "method": "PATCH",
       "path": "/agents/campaigns/actions/{campaignId}/tasks",
       "mcp": "live",
-      "tool": "update_action_tasks",
-      "note": "Free. add / edit / close; locked fields while held; funded pool immutable."
+      "tool": "update_action_tasks, set_scout_terms",
+      "note": "Free. add / edit / close; locked fields while held; funded pool immutable. set_scout_terms = edit with scout_fee_pct / payout_hold_days only (a new tool so clients with a cached update_action_tasks schema can set scout terms)."
     },
     {
       "method": "GET",
