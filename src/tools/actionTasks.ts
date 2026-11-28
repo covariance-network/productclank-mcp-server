@@ -8,6 +8,8 @@
  * update_action_tasks, get_action_campaign_results, review_submissions.
  * Participant tools: claim_task, release_task, upload_proof_screenshot (proof
  * itself goes through submit_campaign_work with task_id).
+ * Scout bounties (cash tasks with scout_fee_pct): find_scout_bounties,
+ * get_task_scout_link, get_my_scouting (anyone can scout); choose_refund (owner).
  * Planning guidelines: the resource productclank://guides/action-campaign.
  */
 
@@ -49,6 +51,13 @@ An action campaign is a list of tasks. Each task is ONE action in ONE place, don
 ## 6. After launch
 - get_action_campaign_results: task states, holders, proofs, clicks, sign-ups. Claims trickle in over days; check back, don't poll.
 - Show each proof to the user before review_submissions — approving pays.
+
+## 7. Let scouts help (cash tasks only)
+- Some places need access the user's network may not have: an invite-only directory, a subreddit with a karma minimum, a closed group. Set \`scout_fee_pct\` (25 is the default to suggest): ANYONE can then pass the task to someone who has that access and earn that share when it is done.
+- The share is INSIDE the reward, not on top: a $200 task with 25% pays $150 to the doer and $50 to the scout. A doer who found it alone gets the full $200. The user's cost never changes.
+- \`payout_hold_days\` (7 by default with a scout fee): an approved payout waits that long and is paid only if the result is still up (posts that mods remove are voided and the task reopens).
+- Each proof gets an AI pre-review (a few credits, see check_balance). It is a suggestion: the user still approves.
+- After the campaign ends, unspent money comes back: choose_refund (credits, or cash at $100+). Ask the user.
 `;
 
 const taskSchema = z.object({
@@ -66,6 +75,20 @@ const taskSchema = z.object({
   mode: z.enum(["exclusive", "open"]).optional().describe("Default exclusive. open ONLY for reviews / stars / sign-ups"),
   max_completions: z.number().int().min(1).max(500).optional().describe("open tasks only"),
   claim_ttl_hours: z.number().int().min(1).max(168).optional(),
+  scout_fee_pct: z
+    .number()
+    .int()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe("usdc tasks only: let scouts help. A scout who sends the doer earns this % of the reward — INSIDE it, not on top (suggest 25). Adds an AI pre-review per proof (a few credits)"),
+  payout_hold_days: z
+    .number()
+    .int()
+    .min(0)
+    .max(30)
+    .optional()
+    .describe("usdc tasks only: days an approved payout waits and is paid only if the result is still live (default 7 with scout_fee_pct)"),
 });
 
 export function registerActionTaskTools(server: McpServer): void {
@@ -87,7 +110,7 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Create an action campaign (tasks: one action in one place)",
       description:
-        `A list of concrete tasks, each ONE action in ONE place done by a community member from their own account: "post our launch in the FraCMO Slack #intros", "list us on this directory", "submit us to this newsletter". Use it when the user's buyers gather in specific communities, newsletters or directories, and a member posting there beats an ad. NOT for several people replying to, quoting or reposting ONE social post — that is boost_post (it takes space_id too); here every task needs its own place. Read ${ACTION_GUIDE_URI} first and plan the list WITH the user. TWO STEPS: (1) call without confirmed — a FREE dry run: every task is checked (duplicate places, places in the 14-day cooldown, open tasks in communities), and you get the publish price (credits per task) and the cash deposit for usdc tasks. Show the user the list, the warnings and the price. (2) On a yes, call again with confirmed:true: the campaign is created HELD (tasks are drafts, nothing is live, nothing charged). Then: usdc tasks → give the user fund_url to deposit; then publish_action_tasks (charges credits per task).`,
+        `A list of concrete tasks, each ONE action in ONE place done by a community member from their own account: "post our launch in the FraCMO Slack #intros", "list us on this directory", "submit us to this newsletter". Use it when the user's buyers gather in specific communities, newsletters or directories, and a member posting there beats an ad. NOT for several people replying to, quoting or reposting ONE social post — that is boost_post (it takes space_id too); here every task needs its own place. Read ${ACTION_GUIDE_URI} first and plan the list WITH the user. TWO STEPS: (1) call without confirmed — a FREE dry run: every task is checked (duplicate places, places in the 14-day cooldown, open tasks in communities), and you get the publish price (credits per task) and the cash deposit for usdc tasks. Show the user the list, the warnings and the price. (2) On a yes, call again with confirmed:true: the campaign is created HELD (tasks are drafts, nothing is live, nothing charged). Then: usdc tasks → give the user fund_url to deposit; then publish_action_tasks (charges credits per task). For places the user's network can't reach (invite-only directories, karma-gated subreddits), suggest scout_fee_pct on those cash tasks so anyone can pass them on (see the guide, section 7).`,
       inputSchema: {
         title: z.string().min(1).max(120),
         brief: z.string().max(4000).optional().describe("What the campaign is for, shown to participants"),
@@ -187,7 +210,7 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Action campaign results",
       description:
-        "Free, read-only. Every task's state (draft / available / held / in_review / done / closed), who holds it, clicks and sign-ups through its tracked link, and every proof (pending first) with its submission_id — show proofs to the user, then review_submissions. Also the cash pool and whether it is funded. Claims trickle in over days: check back later, don't poll.",
+        "Free, read-only. Every task's state (draft / available / held / in_review / done / closed), who holds it, clicks and sign-ups through its tracked link, and every proof (pending first) with its submission_id — show proofs to the user, then review_submissions. Also the cash pool and whether it is funded. Scout-fee tasks add per proof: ai_review (a suggestion, never a decision), the scout who sent the doer, and payout (doer + scout share, on_hold_until, paid, or voided_reason when the result was taken down); and refund once the campaign ended (use choose_refund). Claims trickle in over days: check back later, don't poll.",
       inputSchema: { campaign_id: z.string() },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -212,7 +235,7 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Approve or reject action-campaign proofs",
       description:
-        "The owner's decision on proofs, free. approve PAYS the task's reward (points at once, or USDC from the funded pool via ProductClank's payout run) — show the user each proof (proof_url / screenshot_url, the member's profile_url) and get their decision first; never approve on your own judgment. reject reopens an exclusive task for others; that member can't redo it. Up to 20 decisions per call, each applied on its own.",
+        "The owner's decision on proofs, free. approve PAYS the task's reward (points at once, or USDC from the funded pool via ProductClank's payout run) — show the user each proof (proof_url / screenshot_url, the member's profile_url) and get their decision first; never approve on your own judgment. reject reopens an exclusive task for others; that member can't redo it. Scout-fee tasks: the proof's ai_review is only a suggestion — show it with the proof; approve splits the reward between doer and scout and starts the payout hold (paid only if the result is still live when it ends). Up to 20 decisions per call, each applied on its own.",
       inputSchema: {
         campaign_id: z.string(),
         decisions: z
@@ -256,21 +279,29 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Claim an action-campaign task for the user",
       description:
-        "Hold an exclusive task for the user (default 24h) and get its draft, tracked link and proof rule. Pick tasks in places the user is ALREADY a member of — ask them. Membership tasks need attest_member:true (the USER confirms; never assume) and profile_url. Then: help the user rewrite draft_text in their own voice and post it THEMSELVES; then submit_campaign_work with task_id. If they can't, release_task. Open tasks need no claim. Free.",
+        "Hold an exclusive task for the user (default 24h) and get its draft, tracked link and proof rule. Pick tasks in places the user is ALREADY a member of — ask them. Membership tasks need attest_member:true (the USER confirms; never assume) and profile_url. If the user came through someone's scout link (a URL with ?task=…&s=…), pass that s value as scout_ref so the person who found them keeps their share — the response shows referred_by and the user's share. Then: help the user rewrite draft_text in their own voice and post it THEMSELVES; then submit_campaign_work with task_id. If they can't, release_task. Open tasks need no claim. Free.",
       inputSchema: {
         campaign_id: z.string(),
         task_id: z.string().describe("From get_campaign_brief's tasks"),
         attest_member: z.boolean().optional().describe("The USER confirmed they are already a member there"),
         profile_url: z.string().url().optional().describe("The user's profile in that place, or a public profile"),
+        scout_ref: z.string().max(64).optional().describe("The s value of the scout link the user came through (…?task=…&s=<this>)"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ campaign_id, task_id, attest_member, profile_url }, extra) => {
+    async ({ campaign_id, task_id, attest_member, profile_url, scout_ref }, extra) => {
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
       try {
         return textResult(
-          await api.claimTask({ callerUserId: userId, campaignId: campaign_id, taskId: task_id, attestMember: attest_member, profileUrl: profile_url })
+          await api.claimTask({
+            callerUserId: userId,
+            campaignId: campaign_id,
+            taskId: task_id,
+            attestMember: attest_member,
+            profileUrl: profile_url,
+            scoutRef: scout_ref,
+          })
         );
       } catch (error) {
         return toolError(error, "Could not claim the task");
@@ -320,6 +351,94 @@ export function registerActionTaskTools(server: McpServer): void {
         );
       } catch (error) {
         return toolError(error, "Upload failed");
+      }
+    }
+  );
+
+  // ─── scout bounties ───────────────────────────────────────────────────────
+  server.registerTool(
+    "find_scout_bounties",
+    {
+      title: "Find bounties the user can pass on (and earn a scout share)",
+      description:
+        "Free, read-only. Open cash tasks that pay a scout share, which the user can see (public campaigns + their spaces, never their own). Each has who_can_do_it, the reward, the scout and doer shares in dollars, the payout hold, and the user's personal scout_link. The user earns scout_amount_usd when the person they send completes the task and the result stays live. Your job: ask the user who they know that fits who_can_do_it, then draft a short personal message with scout_link for the USER to send. Never post a bounty anywhere and never do the task for anyone. Messages you draft run on the user's own assistant — no ProductClank cost.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (_args, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        return textResult(await api.findScoutBounties({ callerUserId: userId }));
+      } catch (error) {
+        return toolError(error, "Could not load scout bounties");
+      }
+    }
+  );
+
+  server.registerTool(
+    "get_task_scout_link",
+    {
+      title: "Get the user's scout link for one task",
+      description:
+        "Free, read-only. The user's personal scout link and the dollar split for one open task that pays a scout share (e.g. one you saw in get_campaign_brief). The person who opens it and completes the task earns the doer share; the user earns the scout share. The campaign owner can't scout their own task. Draft a message with the link for the USER to send.",
+      inputSchema: { campaign_id: z.string(), task_id: z.string() },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ campaign_id, task_id }, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        return textResult(await api.getTaskScoutLink({ callerUserId: userId, campaignId: campaign_id, taskId: task_id }));
+      } catch (error) {
+        return toolError(error, "Could not get the scout link");
+      }
+    }
+  );
+
+  server.registerTool(
+    "get_my_scouting",
+    {
+      title: "Bounties the user scouted, and where each stands",
+      description:
+        "Free, read-only. Every task the user sent someone to: link opened → task taken → proof in review → on hold until a date → payable → paid, or taken down / lapsed — with the user's scout share. Use it to answer \"did my scouting pay off?\"",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (_args, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        return textResult(await api.getMyScouting({ callerUserId: userId }));
+      } catch (error) {
+        return toolError(error, "Could not load the user's scouting");
+      }
+    }
+  );
+
+  server.registerTool(
+    "choose_refund",
+    {
+      title: "See or choose the refund of an ended cash campaign",
+      description:
+        "Owner, free. Without choice: shows the unspent part of an ended action campaign's deposit (unpaid rewards + their 10% fee) — credits_preview, whether cash is possible (cash_eligible, $100+), and the deadline after which it becomes credits. With choice: credits (added now) or cash (ProductClank refunds to how they paid, minus transfer fees). ASK THE USER which one — never choose for them. Settled only once nothing is in review or on hold.",
+      inputSchema: {
+        campaign_id: z.string(),
+        choice: z.enum(["credits", "cash"]).optional().describe("Leave unset to only look. Set ONLY with the user's answer."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ campaign_id, choice }, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        return textResult(
+          choice
+            ? await api.chooseActionCampaignRefund({ callerUserId: userId, campaignId: campaign_id, choice })
+            : await api.getActionCampaignRefund({ callerUserId: userId, campaignId: campaign_id })
+        );
+      } catch (error) {
+        return toolError(error, "Could not load or choose the refund");
       }
     }
   );
