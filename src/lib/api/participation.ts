@@ -132,6 +132,11 @@ export function submitParticipation(params: {
   callerUserId: string;
   replyId: string;
   replyUrl: string;
+  /** Fill a MISSING handle on the user's profile (a stored one always wins). */
+  xHandle?: string;
+  linkedinHandle?: string;
+  redditHandle?: string;
+  youtubeHandle?: string;
 }): Promise<{
   success: boolean;
   message?: string;
@@ -144,6 +149,10 @@ export function submitParticipation(params: {
     body: JSON.stringify({
       replyId: params.replyId,
       replyUrl: params.replyUrl,
+      x_handle: params.xHandle,
+      linkedin_handle: params.linkedinHandle,
+      reddit_handle: params.redditHandle,
+      youtube_handle: params.youtubeHandle,
     }),
   });
 }
