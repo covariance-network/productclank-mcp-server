@@ -152,14 +152,18 @@ export function registerParticipationTools(
     {
       title: "Submit a posted reply or quote post to earn",
       description:
-        "Submit the URL of what the connected user posted for an opportunity (reply_id from find_opportunities; hold it first with hold_opportunity). Submitting ends the hold. Works for X, Reddit, YouTube and LinkedIn replies, and X quote posts (actionType `quote`: pass the URL of the user's own quote post, NOT the original — the backend checks it was posted by their linked X handle and that it actually quotes the target post; a plain tweet or a quote of something else is rejected). Every claim is attributed to the user's linked handle for that platform, so they must have it connected on their ProductClank profile — X replies are additionally author-verified against the live post at submit time, and the others are verified afterwards by the same checks that cover web submissions. If the platform handle is missing the call fails saying which one to add. Awards points, and credits when the campaign grants them. Rejected submissions add strikes (3 strikes = blocked), so only submit replies the user actually posted.",
+        "Submit the URL of what the connected user posted for an opportunity (reply_id from find_opportunities; hold it first with hold_opportunity). Submitting ends the hold. Works for X, Reddit, YouTube and LinkedIn replies, and X quote posts (actionType `quote`: pass the URL of the user's own quote post, NOT the original — the backend checks it was posted by their linked X handle and that it actually quotes the target post; a plain tweet or a quote of something else is rejected). Every claim is attributed to the user's handle for that platform. A handle already on their ProductClank profile always wins. If none is linked yet: on X it is linked from the author of the submitted post (or pass x_handle); on LinkedIn, Reddit and YouTube ask the user for theirs and pass linkedin_handle / reddit_handle / youtube_handle — a LinkedIn comment link does not say who wrote it. X posts are also author-verified against the live post at submit time; the others are verified afterwards by the same checks that cover web submissions. If a needed handle is missing the call fails saying which one to add; x_handle_taken means another account already holds that X handle. Awards points, and credits when the campaign grants them. Rejected submissions add strikes (3 strikes = blocked), so only submit replies the user actually posted.",
       inputSchema: {
         reply_id: z.string().describe("The reply draft's id from find_opportunities"),
         reply_url: z.string().url().describe("URL of the reply (or, for a quote opportunity, the quote post) the user posted"),
+        x_handle: z.string().min(1).optional().describe("The user's X handle. Only needed if it is not on their profile and differs from the post author; omit it normally"),
+        linkedin_handle: z.string().min(1).optional().describe("The user's LinkedIn profile URL (linkedin.com/in/…) or slug. Pass it on a LinkedIn claim when the profile has none"),
+        reddit_handle: z.string().min(1).optional().describe("The user's Reddit username. Pass it on a Reddit claim when the profile has none"),
+        youtube_handle: z.string().min(1).optional().describe("The user's YouTube channel handle. Pass it on a YouTube claim when the profile has none"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    async ({ reply_id, reply_url }, extra) => {
+    async ({ reply_id, reply_url, x_handle, linkedin_handle, reddit_handle, youtube_handle }, extra) => {
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
       try {
@@ -167,6 +171,10 @@ export function registerParticipationTools(
           callerUserId: userId,
           replyId: reply_id,
           replyUrl: reply_url,
+          xHandle: x_handle,
+          linkedinHandle: linkedin_handle,
+          redditHandle: reddit_handle,
+          youtubeHandle: youtube_handle,
         });
         return textResult({
           message: result.message,
