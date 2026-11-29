@@ -53,7 +53,7 @@ export function registerWatchQuizTools(server: McpServer): void {
         duration_sec: quizDurationSchema,
         max_answers: quizMaxAnswersSchema,
         product_id: z.string().optional().describe("Optional product UUID (from search_products) to name the quiz after."),
-        space_id: z.string().optional().describe("Optional — run it MEMBERS-ONLY in this space (id from list_spaces): only that space's members see and do it, they earn Stars, nothing reaches the public network. Ask the user \"public network or only <space>'s members?\" when list_spaces shows a space. Omit for the public network."),
+        space_id: z.string().optional().describe("Optional — run it MEMBERS-ONLY in this space (id from list_spaces): only that space's members see and do it, they earn Stars, nothing reaches the ProductClank network. Ask the user \"the ProductClank network or only <space>'s members?\" when list_spaces shows a space. Omit for the ProductClank network."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
