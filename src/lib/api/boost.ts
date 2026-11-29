@@ -21,7 +21,7 @@ export interface BoostParams {
   spreadOverHours?: number;
   /** "Watch & answer" on a TikTok / YouTube / Instagram Reel: a linked 24h watch quiz. */
   watchQuiz?: WatchQuizInput;
-  /** Members-only in this space (from listCampaignSpaces). Omit = the public network. */
+  /** Members-only in this space (from listCampaignSpaces). Omit = the ProductClank network. */
   spaceId?: string;
 }
 

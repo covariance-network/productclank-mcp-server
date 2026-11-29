@@ -31,7 +31,7 @@ export function registerParticipationTools(
     {
       title: "Find earning opportunities",
       description:
-        "Unclaimed drafts the user can earn from: public network AND their spaces, newest first. Each item is a real post plus a pre-drafted text, with its `platform` and an `actionType` (`reply`, or `quote` on X). Free, read-only. Flow: the user picks one → hold_opportunity (10-minute hold) → they edit and post it from their own account → submit_participation with the URL. Describe the reward only from the item's `reward.label`; `withheld` means it pays this user nothing, null means say nothing. Send people to the item's `appUrl`, never `tweetUrl`: work done outside ProductClank is not counted." +
+        "Unclaimed drafts the user can earn from: the ProductClank network AND their spaces, newest first. Each item is a real post plus a pre-drafted text, with its `platform` and an `actionType` (`reply`, or `quote` on X). Free, read-only. Flow: the user picks one → hold_opportunity (10-minute hold) → they edit and post it from their own account → submit_participation with the URL. Describe the reward only from the item's `reward.label`; `withheld` means it pays this user nothing, null means say nothing. Send people to the item's `appUrl`, never `tweetUrl`: work done outside ProductClank is not counted." +
         screenshotActions,
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().describe("Default 25"),

@@ -23,7 +23,7 @@ export interface FeedReply {
 }
 
 export interface FeedReward {
-  /** Stars inside the space (0 on the public network). */
+  /** Stars inside the space (0 on the ProductClank network). */
   stars: number;
   /** Public leaderboard points (0 inside a space). */
   points: number;

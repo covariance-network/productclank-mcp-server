@@ -222,7 +222,7 @@ export function registerCampaignTools(
     {
       title: "List the spaces a campaign can run in",
       description:
-        "The user's spaces (communities) where a campaign can run MEMBERS-ONLY: spaces they own, may create campaigns in, or run as a delegate, with each space's member count. Free. Call it BEFORE creating any campaign (boost_post, create_campaign, create_content_campaign, create_action_campaign, create_watch_quiz, create_ai_visibility_check, launch_tiktok_campaign): if it lists a space, ask the user \"public network, or only <space name>'s members?\" — a campaign cannot move between the two after it is created. A space with member_count 0 cannot run a campaign yet. Then pass the chosen id as space_id (on create_campaign: space_id + members_only: true).",
+        "The user's spaces (communities) where a campaign can run MEMBERS-ONLY: spaces they own, may create campaigns in, or run as a delegate, with each space's member count. Free. Call it BEFORE creating any campaign (boost_post, create_campaign, create_content_campaign, create_action_campaign, create_watch_quiz, create_ai_visibility_check, launch_tiktok_campaign): if it lists a space, ask the user \"the ProductClank network, or only <space name>'s members?\" — a campaign cannot move between the two after it is created. A space with member_count 0 cannot run a campaign yet. Then pass the chosen id as space_id (on create_campaign: space_id + members_only: true).",
       inputSchema: {},
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
@@ -235,8 +235,8 @@ export function registerCampaignTools(
           spaces: result.spaces,
           next_step:
             result.spaces.length > 0
-              ? "Ask the user where this campaign should run: the public network (omit space_id) or one of these spaces (members only, they earn Stars). Pass the chosen id as space_id."
-              : "The user has no space: campaigns run on the public network (omit space_id).",
+              ? "Ask the user where this campaign should run: the ProductClank network (omit space_id) or one of these spaces (members only, they earn Stars). Pass the chosen id as space_id."
+              : "The user has no space: campaigns run on the ProductClank network (omit space_id).",
         });
       } catch (error) {
         return toolError(error, "Listing spaces failed");
@@ -304,7 +304,7 @@ export function registerCampaignTools(
     {
       title: "Create a discovery campaign",
       description:
-        "Create a discovery campaign: it finds relevant social posts by keyword and drafts replies. BEFORE calling, derive keywords and search_context yourself by actually reading the product's site (free, and most of the campaign's quality); if you cannot browse, say so and use what the user tells you, never the name alone. Small fee to create; posts are billed by generate_posts (prices: check_balance). Needs a product_id. Ask, don't assume: who posts the drafts (visibility, default private), on X what replies are for (reply_approach), which platform, and public network or a space's members. Relay the result's decision_offer. Research runs at create: read get_research before generate_posts.",
+        "Create a discovery campaign: it finds relevant social posts by keyword and drafts replies. BEFORE calling, derive keywords and search_context yourself by actually reading the product's site (free, and most of the campaign's quality); if you cannot browse, say so and use what the user tells you, never the name alone. Small fee to create; posts are billed by generate_posts (prices: check_balance). Needs a product_id. Ask, don't assume: who posts the drafts (visibility, default private), on X what replies are for (reply_approach), which platform, and the ProductClank network or a space's members. Relay the result's decision_offer. Research runs at create: read get_research before generate_posts.",
       inputSchema: {
         product_id: z.string().describe("Product UUID (from search_products or create_product)"),
         title: z.string().describe("Campaign title, e.g. 'Grow Acme — AI devtools conversations'"),
@@ -388,7 +388,7 @@ export function registerCampaignTools(
           .boolean()
           .optional()
           .describe(
-            "true = run the campaign MEMBERS-ONLY in space_id: drafts reach only that space's members (Stars), never the public network; visibility / post_visibility are ignored and there is no held mode (drafts reach members as soon as generate_posts makes them). Requires space_id. Default false."
+            "true = run the campaign MEMBERS-ONLY in space_id: drafts reach only that space's members (Stars), never the ProductClank network; visibility / post_visibility are ignored and there is no held mode (drafts reach members as soon as generate_posts makes them). Requires space_id. Default false."
           ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -432,7 +432,7 @@ export function registerCampaignTools(
             next_step:
               "Topic research is computing in the background (~30s). Call get_research, then generate_posts when the user is ready — drafts go to the space's members as soon as they exist.",
             user_note:
-              "This campaign runs ONLY for the space's members: they see the drafted replies, post them from their own accounts and earn Stars. Nothing reaches the public network.",
+              "This campaign runs ONLY for the space's members: they see the drafted replies, post them from their own accounts and earn Stars. Nothing reaches the ProductClank network.",
           });
         }
         const isPublic = (args.visibility ?? "private") === "public";
