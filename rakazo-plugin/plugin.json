@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "productclank",
+  "version": "0.9.23",
+  "description": "Grow products through their community: boost posts with real replies and reposts, run discovery and creator content campaigns, and check AI visibility. OAuth sign-in, billed in ProductClank credits.",
+  "author": { "name": "ProductClank", "url": "https://www.productclank.com" },
+  "homepage": "https://www.productclank.com/mcp",
+  "repository": "https://github.com/covariance-network/productclank-mcp-server",
+  "license": "MIT",
+  "keywords": ["growth", "marketing", "community", "social", "campaigns", "launch"]
+}
