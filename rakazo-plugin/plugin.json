@@ -2,10 +2,20 @@
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "productclank",
   "version": "0.9.24",
-  "description": "ProductClank gets your product in front of the people who buy it, in the places they already are. Real people post about it, share it and list it for you; you pay only for what gets delivered. Boost launch posts, run discovery and creator content campaigns, and check AI visibility. Sign in with OAuth; actions are billed in ProductClank credits.",
-  "author": { "name": "ProductClank", "url": "https://www.productclank.com" },
+  "description": "Hire a distribution squad, or turn your community into one. Your agent can ship the product; ProductClank gets real people to post about it, share it and list it, and you pay only for what gets delivered. Builders: boost a launch post, join the conversations your buyers have, or hire a squad of creators in your niche. Community leaders: create a space where members back each other's launches. Creators and members: find paid campaigns and get paid for the work. Sign in with OAuth; actions are billed in ProductClank credits.",
+  "author": {
+    "name": "ProductClank",
+    "url": "https://www.productclank.com"
+  },
   "homepage": "https://www.productclank.com/mcp",
   "repository": "https://github.com/covariance-network/productclank-mcp-server",
   "license": "MIT",
-  "keywords": ["growth", "marketing", "community", "social", "campaigns", "launch"]
+  "keywords": [
+    "growth",
+    "marketing",
+    "community",
+    "social",
+    "campaigns",
+    "launch"
+  ]
 }

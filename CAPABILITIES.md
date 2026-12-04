@@ -81,6 +81,9 @@ Legend: ✅ live · 🔜 planned (tier) · 🚫 excluded
 | `DELETE /agents/participate/hold` | ✅ | `release_opportunity` (own hold only) |
 | `POST /agents/participate/submit` | ✅ | `submit_participation` (author-match vs the EARNING user's linked X handle) |
 | `GET /agents/participate/earnings` | ✅ | `get_earnings` (caller-scoped reply counts) |
+| `POST /agents/spaces` | ✅ | `create_space` (plain space owned by the user, `seed:false`; the seeded partner path stays a partner integration) |
+| `GET /agents/squads` | ✅ | `find_squads` (ProductClank network self-serve first, then brokered squads; full profile only) |
+| `POST /agents/squads/hire` | ✅ | `hire_squad` (`productclank` → plays; other squads → brokered request behind `confirmed: true`; full profile only) |
 | `POST /agents/spaces/join` | ✅ | `join_space` (invite code → the acting user joins the space; idempotent) |
 | `GET /agents/participate/campaigns` | ✅ | `find_open_campaigns` (public + the user's community campaigns) |
 | `GET /agents/participate/campaigns/{id}` | ✅ | `get_campaign_brief` |

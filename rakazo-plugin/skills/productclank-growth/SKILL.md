@@ -12,6 +12,8 @@ description: Plan and run community growth with ProductClank. Use when the user 
    - A video that needs to be watched to the end: `create_watch_quiz`. A TikTok needing replies, likes and a quiz: `launch_tiktok_campaign`.
    - Creators making original content: `suggest_content_campaign` (free dry run), then `create_content_campaign` and `set_content_bounty`.
    - The founder's personal brand: `setup_growth_assistant`.
+   - "Hire a squad" or "get people to promote my launch": `find_squads`. The ProductClank network (`squad_id: "productclank"`) is self-serve and the easy first try: `hire_squad` returns the plays to run now. A house or community squad (a niche audience, $1,000+ budget) is brokered: `hire_squad` sends a request the team approves. Show the summary and get a yes before you call it with `confirmed: true`.
+   - The user leads a community whose members should back each other's launches: `create_space`, then give them the `invite_url` to share. Members join with `join_space`.
 4. Before creating any campaign, call `list_spaces` (free) and ask whether it should run on the public network or only in the user's space.
 5. Start small: run the cheapest test of a play, read its results (free), then scale what worked. Before every paid call, state its cost in credits and dollars and wait for a yes.
 6. If a tool says the user is not signed in, ask them to open Integrations and choose Sign in on the ProductClank server.
