@@ -28,6 +28,7 @@ import { registerTikTokCampaignTools } from "./tiktokCampaign.js";
 import { registerAiCreatorTools } from "./aiCreators.js";
 import { registerActionTaskTools } from "./actionTasks.js";
 import { registerPostTools } from "./posts.js";
+import { registerSquadTools } from "./squads.js";
 import { registerPlaybook } from "./playbook.js";
 import { instrumentTools } from "./instrument.js";
 
@@ -76,6 +77,8 @@ export function registerTools(
   registerContentStudioTools(server); // list_content_spaces, get_content_workspace, setup_content_space, manage_content_topics, write_content_candidates, get_content_queue, get_content_draft, revise_content_draft, teach_content_voice, attach_content_image, publish_content_draft
   registerCampaignTools(server, profile); // create/list/get_campaign, run/get_research, generate/get/review_posts, regenerate_replies, skip_posts, get_campaign_activity/results, update_campaign, set_campaign_schedule, add_delegate
   registerParticipationTools(server, profile); // find_opportunities, hold_opportunity, release_opportunity, submit_participation, get_earnings, join_space, find_open_campaigns, get_campaign_brief, submit_campaign_work, get_my_submissions
+  // Hire a squad / create a community squad. The self-serve plays name boost_post, so full profile only.
+  if (profile !== "creator") registerSquadTools(server); // create_space, find_squads, hire_squad
   // Scout BD outreach — not commissioned content, so not in the creator profile.
   if (profile !== "creator") registerScoutTools(server); // scout deals + earnings, apply_as_scout / get_scout_application / submit_scout_application, get_scout_invite_link
   // Personal brand for the user — reply suggestions they post themselves, not commissioned content.

@@ -20,6 +20,7 @@ src/
 │   ├── participation.ts getParticipationFeed, submitParticipation, getEarnings, getCreditHistory
 │   ├── scout.ts        getScoutDeals, claimScoutDeal, releaseScoutDeal, reportScoutDealProgress, rateScoutDeal, getScoutEarnings, startScoutApplication, getScoutApplication, submitScoutApplication, getScoutInvites
 │   ├── aiCreators.ts   applyAiCreator, verifyAiCreator, getAiCreatorStatus
+│   ├── spaces.ts       listCampaignSpaces, createSpace, listSquads, hireSquad
 │   ├── posts.ts        getPostReplies
 │   ├── support.ts      reportIssue, getSupportTickets
 │   ├── quoteAuthority.ts getQuoteAuthority, suggestQuotePeople, findQuoteMoments, startQuoteDrafts, getQuoteDrafts
@@ -42,6 +43,7 @@ src/
     ├── quoteAuthority.ts registerQuoteAuthorityTools → get_quote_authority, suggest_quote_people, find_quote_moments, draft_quote_post (full profile only)
     ├── scout.ts        registerScoutTools         → get_scout_deals, claim_deal, release_deal, report_deal_progress, rate_deal, get_scout_earnings, apply_as_scout, get_scout_application, submit_scout_application, get_scout_invite_link (full profile only)
     ├── aiCreators.ts   registerAiCreatorTools     → apply_ai_creator, verify_ai_creator, get_ai_creator_status (every profile)
+    ├── squads.ts       registerSquadTools         → create_space, find_squads, hire_squad (full profile only)
     ├── posts.ts        registerPostTools          → get_post_replies (full profile only)
     ├── support.ts      registerSupportTools       → report_issue, get_support_status
     ├── playbook.ts     registerPlaybook           → grow_product + setup_content_space prompts + productclank://capabilities resource
@@ -107,6 +109,9 @@ src/
 | `release_opportunity` | participation | `DELETE /agents/participate/hold` | free |
 | `submit_participation` | participation | `POST /agents/participate/submit` | earns |
 | `get_earnings` | participation | `GET /agents/participate/earnings` | free |
+| `create_space` | squads | `POST /agents/spaces` (`seed: false`) | free |
+| `find_squads` | squads | `GET /agents/squads` | free |
+| `hire_squad` | squads | `POST /agents/squads/hire` (brokered request only with `confirmed: true`) | free |
 | `join_space` | participation | `POST /agents/spaces/join` | free (idempotent) |
 | `find_open_campaigns` | participation | `GET /agents/participate/campaigns` | free |
 | `get_campaign_brief` | participation | `GET /agents/participate/campaigns/{id}` | free (watch quizzes: `participation: "human_only"` → send the user to the page) |

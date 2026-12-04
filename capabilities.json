@@ -273,7 +273,9 @@
       "path": "/agents/posts/replies",
       "mcp": "live",
       "tool": "get_post_replies",
-      "profiles": ["full"],
+      "profiles": [
+        "full"
+      ],
       "note": "The public replies under one X post with author, text and engagement. Monid twitterdata.io upstream. 1 credit per page of up to 100 replies actually read; cursor pagination."
     },
     {
@@ -440,6 +442,20 @@
       "mcp": "live",
       "tool": "join_space",
       "note": "Free. The acting user joins a space by invite code (space code or group code). Idempotent (already_member). 404 invalid_code, 409 space_inactive."
+    },
+    {
+      "method": "GET",
+      "path": "/agents/squads",
+      "mcp": "live",
+      "tool": "find_squads",
+      "note": "Free. Squads a brand can hire: productclank (the ProductClank network, self-serve, per-action credits) first, then house squads and approved community/agency squads (brokered), plus brokered_hire_terms."
+    },
+    {
+      "method": "POST",
+      "path": "/agents/squads/hire",
+      "mcp": "live",
+      "tool": "hire_squad",
+      "note": "Free. productclank → status ready + plays (books nothing). Any other squad → a brokered hire request the team approves (InboundLeads + team alert); needs brief, budget_usd (min 1000), squad_size; the tool gates it behind confirmed: true. 5 per user per day."
     },
     {
       "method": "GET",
@@ -820,8 +836,9 @@
     {
       "method": "POST",
       "path": "/agents/spaces",
-      "mcp": "excluded",
-      "note": "Partner storefront: create a client space pre-seeded with proven creators. Needs the operator-granted partner_spaces_allowed entitlement; partners call it from their own integration, not the end-user connector."
+      "mcp": "live",
+      "note": "Free. Plain path (seed:false): a space owned by the acting user, the same create as the web (20 active per owner, onboarding bonus); returns invite_url. The seeded partner path (partner_spaces_allowed) stays a partner integration, not the connector.",
+      "tool": "create_space"
     },
     {
       "method": "GET",

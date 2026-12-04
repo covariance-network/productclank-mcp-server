@@ -65,6 +65,8 @@ const PLAYS: Record<ToolProfile, string> = {
 - Creators making original content about the product → suggest_content_campaign (free dry-run) → create_content_campaign → set_content_bounty. Creators are paid from a cash bounty the user deposits (they pay it at the fund_url the tool returns), so budget the launch fee plus the pool.
 - The founder's own personal brand → setup_growth_assistant (a small dollar subscription with a free first run; price in pricing.subscriptions). The cheapest standing play for a solo founder.
 - The brand's own posts → the setup_content_space prompt.
+- "Hire a squad" / "I want people to promote my launch" → find_squads. The ProductClank network (squad_id "productclank") is self-serve and the easy first try: hire_squad returns the plays, run them without space_id. A house or community squad (a niche audience, $1,000+ budget) is brokered: hire_squad sends a request the team approves.
+- The user leads a community (a group chat, Discord, accelerator cohort) whose members should back each other's launches → create_space, then share its invite_url; members join with join_space and campaigns run with that space_id are members-only.
 - Get into places only insiders can reach (an invite-only directory, a subreddit with a karma minimum, a closed group) → create_action_campaign with usdc tasks, then set_scout_terms (suggest 25%): anyone can pass each task to someone who has the access. The share is inside the reward, so the cost never changes.
 Combine plays when the budget allows. Before every paid call, tell the user what it costs in credits and dollars and get a yes.
 ${WHERE_IT_RUNS}`,
