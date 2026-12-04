@@ -112,8 +112,9 @@ Legend: ✅ live · 🔜 planned (tier) · 🚫 excluded
 | `POST /agents/register`, `/create-link`, `/me`, `/rotate-key`, `/import`, `/by-user`, `/authorize` (×2), `/telegram/*` | 🚫 | replaced by OAuth / not a connector concern (see `capabilities.json`) |
 | `POST /agents/credits/topup` | 🚫 | **policy:** keep crypto top-up off the connector; spend prefunded balance only |
 
-Besides tools, the server ships one MCP **prompt** (`grow_product` — the operating
-procedure for the growth-agent persona) and one **resource**
+Besides tools, the server ships MCP **prompts** (`get_started` — a new user's first step,
+the free growth assistant, full profile only; `grow_product` — the operating procedure
+for the growth-agent persona; `setup_content_space` — the content onboarding interview) and one **resource**
 (`productclank://capabilities` — the tool/cost roster agents read before planning spend).
 
 ## Multi-tenant scoping (per-user agents, since v0.8.0)

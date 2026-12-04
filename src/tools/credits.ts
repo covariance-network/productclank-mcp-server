@@ -65,7 +65,7 @@ export function registerCreditTools(
     {
       title: "Credit transaction history",
       description:
-        "The connected user's credit transactions (purchases, campaign spend, participation rewards), newest first. Free, read-only. Use to account for what this connector has spent or earned. Top-ups are NOT available in-connector — send the user to app.productclank.com/credits/purchase when the balance runs low.",
+        "The connected user's credit transactions (purchases, campaign spend, participation rewards), newest first. Free, read-only. Use to account for what this connector has spent or earned. Top-ups are NOT available in-connector — send the user to www.productclank.com/credits/purchase when the balance runs low.",
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().describe("Default 20"),
         offset: z.number().int().min(0).optional(),

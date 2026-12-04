@@ -8,7 +8,7 @@ via the webapp's `/agents/connector/provision` route — no shared trusted key).
 ```
 Claude ──HTTPS──▶ mcp.productclank.com/mcp ──REST(per-user agent key)──▶ api.productclank.com
                         │
-                        └─OAuth─▶ app.productclank.com/connect/mcp (login + consent)
+                        └─OAuth─▶ www.productclank.com/connect/mcp (login + consent)
 ```
 
 Tools exposed: the full tool list (~29 tools, spend and earn) lives in the
@@ -58,7 +58,7 @@ webapp (`MCP_GRANT_SECRET`). They must match.
    | `MCP_SERVER_URL` | `https://mcp.productclank.com` |
    | `OAUTH_ISSUER` | `https://mcp.productclank.com` |
    | `PRODUCTCLANK_API_URL` | `https://api.productclank.com/api/v1` |
-   | `PRODUCTCLANK_WEBAPP_URL` | `https://app.productclank.com` |
+   | `PRODUCTCLANK_WEBAPP_URL` | `https://www.productclank.com` |
    | `MCP_PROVISION_SECRET` | shared secret for the webapp's `/agents/connector/provision` route (must match the webapp env; `openssl rand -hex 32`) |
    | `SUPABASE_URL` | prod Supabase URL |
    | `SUPABASE_SERVICE_ROLE_KEY` | prod service-role key |

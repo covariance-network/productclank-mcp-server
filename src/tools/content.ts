@@ -130,7 +130,7 @@ export function registerContentTools(server: McpServer): void {
           can_afford: result.can_afford,
           user_note: result.can_afford
             ? `Preview only — nothing created, no credits charged. Launching costs ${result.credits_required} credits (the user has ${result.credits_available}). Show them the draft campaign and ask before spending it.`
-            : `Preview only — nothing created, no credits charged. Launching costs ${result.credits_required} credits but the user only has ${result.credits_available}, so they'd need to top up first at https://app.productclank.com/credits.`,
+            : `Preview only — nothing created, no credits charged. Launching costs ${result.credits_required} credits but the user only has ${result.credits_available}, so they'd need to top up first at https://www.productclank.com/credits.`,
           decision_offer: launchOffer(
             result.credits_required,
             result.credits_available,

@@ -139,7 +139,9 @@ Works in any MCP client that supports remote servers with OAuth (Claude web/desk
 | `report_issue` | Report a failing tool or a dead end to the ProductClank team (a human replies) | free |
 | `get_support_status` | Your reported issues and the team's replies | free |
 
-The server also exposes two MCP **prompts** — `grow_product`, a ready-made operating
+The server also exposes three MCP **prompts** — `get_started`, the first step for a new
+user (a free personal growth assistant; also in the server instructions, full profile
+only), `grow_product`, a ready-made operating
 procedure for the growth loop, and `setup_content_space`, the Content Studio onboarding
 interview (brand → audience → tone → example posts → platforms → post types → topics,
 then first drafts and the approve / tweak / teach loop) — and a **resource** —

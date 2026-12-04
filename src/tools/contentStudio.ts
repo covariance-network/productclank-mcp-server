@@ -111,7 +111,7 @@ export function registerContentStudioTools(server: McpServer): void {
           spaces,
           note:
             spaces.length === 0
-              ? "No content-enabled spaces yet. Offer to set one up right here: run the setup_content_space interview (brand, audience, tone, platforms, post types, topics) — it is free and takes a few questions. The web alternative is https://app.productclank.com/content."
+              ? "No content-enabled spaces yet. Offer to set one up right here: run the setup_content_space interview (brand, audience, tone, platforms, post types, topics) — it is free and takes a few questions. The web alternative is https://www.productclank.com/content."
               : "Pick the space_id the user wants. Before drafting, call get_content_workspace so you write in the brand's own voice and topics.",
         });
       } catch (error) {

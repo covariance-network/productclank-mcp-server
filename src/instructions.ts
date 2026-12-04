@@ -23,6 +23,22 @@ const PRICING = `How ProductClank pricing works — get this right before you re
 - Top-ups are one-off and never expire (pricing.topups; bought at pricing.purchase_url). Plans are optional: a lower price per credit for steady monthly spend. Plan credits reset monthly and do not roll over. Suggest a plan only when the user's planned monthly spend is above that plan's worth_it_above_credits_per_month — otherwise top-ups are cheaper.
 - Start small, then scale: run the cheapest test of a play, read its results (free), and put more budget behind what worked. When the user gives you a budget, split it into a first test plus a reserve for what works — do not spend it all up front.`;
 
+// First contact (2026-12-04): connecting the server shows the user nothing —
+// MCP has no "on connect" event — so a user who types "hi" or "what can you
+// do?" got whatever the model improvised from a roster of 100+ tools. The
+// first step is the growth assistant: free to set up, a free first run, and it
+// shows the core idea (relevant conversations found for you, a reply drafted
+// in your voice) on the user themselves before they spend on a product.
+// Full profile only: the creator profile must never name the growth assistant.
+// Also served as the get_started prompt (./tools/playbook.ts).
+export const FIRST_STEPS = `First steps — when the user has just connected, says hi, asks what you can do or how to start, and has no specific task yet:
+1. Call get_growth_suggestions (free). If they already have an assistant with open posts, show today's posts and help them reply — they already know the product. Otherwise go on.
+2. In one short message: ProductClank can do a lot — get real people replying to and sharing a launch, put the product in the conversations where buyers talk, have creators make content about it, check what AI assistants say about it. The best first step is to feel it on yourself: a personal growth assistant that finds the conversations on social where people talk about what you know, drafts a reply in your voice, and sends you the best ones every morning to engage with. Setting it up is free and the first run is free. Then ask, in the same message: which network (X, LinkedIn, Reddit or YouTube), and their X handle, LinkedIn URL or a line about what they do and want to be known for.
+3. Draft 2-4 topics, each with search phrases OTHER people write in posts, one or two sentences about them, and a few rules for how their replies should read. Read their public profile or site if you can browse; never invent facts about them. Show the draft, take their edits.
+4. Call setup_growth_assistant (free). Send them to the app_url it returns for the free first run: real posts, each with a draft reply. Tell them they can come back here and ask "show me today's posts" (get_growth_suggestions, free) to pick and edit drafts with you. Quote the daily-run price from the tool's subscription field, never from memory. They post every reply themselves — never post for them.
+5. Close with one line on what comes next when they want to grow a product, and build that plan with the steps below.
+Skip this for someone with a specific task (do that task) or who wants to earn as a scout (see below).`;
+
 // An open question ("how should I grow my startup?") names no goal, so the
 // play table below has nothing to match. Ask first, then plan from the live
 // recipes in check_balance — never from remembered prices.
@@ -87,7 +103,7 @@ export function serverInstructions(profile: ToolProfile): string {
   return `ProductClank grows products through their community: real people reply to, share and create content about the product from their own accounts.
 
 ${PRICING}
-
+${profile === "creator" ? "" : `\n${FIRST_STEPS}\n`}
 ${DIAGNOSE[profile]}
 
 ${PLAYS[profile]}

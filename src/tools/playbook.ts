@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { ToolProfile } from "./index.js";
 import { CAPABILITIES_RESOURCE_URI } from "../auth/public-methods.js";
+import { FIRST_STEPS } from "../instructions.js";
 
 // The prompt and the capabilities resource both advertise boost_post. The
 // creator profile does not register that tool (Meta review — see
@@ -31,7 +32,7 @@ Product to grow: {{product}}
    - **Community play** — the buyers gather in specific communities, newsletters or directories, and a member posting there beats an ad: create_action_campaign. Read productclank://guides/action-campaign first, then plan the task list WITH the user — one action in one place per task, a native draft per place, the place's self-promo rules checked. Dry run (free) → their yes → confirmed:true (held, free) → cash tasks: fund_url → publish_action_tasks (credits per task) → get_action_campaign_results over the following days → review_submissions only with the user's decision per proof. Start with ~5 tasks.
 {{assistant_play}}
    - **Own-content play** — the user wants to publish their OWN posts: that is the Content Studio, not a campaign. Use the setup_content_space prompt (free interview → calibrated space → first drafts → approve / tweak / teach loop).
-4. **Close the loop.** After each paid step: get_campaign_results for conversations/moment campaigns and get_content_campaign_results for content campaigns (submissions, live links to what was published, approved vs pending), credit_history for the ledger, and report both to the user with what you'd do next. Hand long-running campaigns to the human with add_delegate so they can manage them at app.productclank.com/my-campaigns.
+4. **Close the loop.** After each paid step: get_campaign_results for conversations/moment campaigns and get_content_campaign_results for content campaigns (submissions, live links to what was published, approved vs pending), credit_history for the ledger, and report both to the user with what you'd do next. Hand long-running campaigns to the human with add_delegate so they can manage them at www.productclank.com/my-campaigns.
 5. **Keep it running across sessions.** A campaign is a standing operation, not a one-shot. At the start of a session call get_campaign_activity with the checked_at value from last time — new posts, new claims, live links to what went out. Then adjust with update_campaign (all free): add keywords that are working, enable the phrases/influencers sources research found (they stay dormant until enabled), raise relevance_threshold if discovery is noisy, pause with is_active:false if the user wants to stop spending. If drafts are piling up unposted, that is the moment to offer public visibility — the community posts them instead of the user.
 6. **Offer to keep it running.** Once a campaign is producing usable replies, set_campaign_schedule turns discovery into a standing operation that runs between sessions. It spends unattended (12 credits per post found, hourly job, nobody in the loop), so it is a two-step tool ON PURPOSE: call it WITHOUT confirmed to get the projected daily and monthly cost, put those numbers in front of the user, and only call again with confirmed:true if they actually say yes. Never confirm on their behalf. Turning it off is always safe.
 
@@ -157,6 +158,29 @@ export function registerPlaybook(
   server: McpServer,
   profile: ToolProfile = "full"
 ): void {
+  // Full profile only: the growth assistant is not in the creator profile.
+  if (profile !== "creator") {
+    server.registerPrompt(
+      "get_started",
+      {
+        title: "Start here: your first step with ProductClank",
+        description:
+          "A guided first step for a new user: a free personal growth assistant that finds the conversations on social where people talk about what you know, drafts a reply in your voice, and sends you the best ones every morning. Free setup and a free first run.",
+      },
+      () => ({
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: `I just connected ProductClank. Show me what it can do, starting with my first step.\n\n${FIRST_STEPS}`,
+            },
+          },
+        ],
+      })
+    );
+  }
+
   server.registerPrompt(
     "grow_product",
     {
@@ -289,7 +313,7 @@ export function registerPlaybook(
 ## Credits
 Pay per action: every tool is open on every account; an action runs if the balance covers it. No plan is needed to try anything.
 check_balance (free) returns the balance plus live pricing — per-action costs in credits and USD, each play at test / standard / scale (pricing.plays), top-up packs, plans. Quote those; never guess. credit_history is free.
-Top-ups never expire and happen on the webapp only: app.productclank.com/credits/purchase. Plans are optional — a lower per-credit rate for steady monthly spend; plan credits reset monthly and do not roll over.
+Top-ups never expire and happen on the webapp only: www.productclank.com/credits/purchase. Plans are optional — a lower per-credit rate for steady monthly spend; plan credits reset monthly and do not roll over.
 Users cap connector spend in Profile → Connected Apps; a cap error means the user must raise it there.
 
 ## Support
