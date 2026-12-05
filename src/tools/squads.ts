@@ -5,7 +5,7 @@
  *   shares the invite link; members join and back each other's launches
  *   (campaigns run with this space_id are members-only, paid in Stars).
  * - find_squads (free): the squads a brand can hire. The ProductClank network
- *   comes first: it is self-serve (any campaign on the public network, per
+ *   comes first: it is self-serve (any campaign on the ProductClank network, per
  *   action in credits). House squads and approved community/agency squads are
  *   brokered.
  * - hire_squad (free): "productclank" returns the plays to start now and books
@@ -30,7 +30,7 @@ export function registerSquadTools(server: McpServer): void {
     {
       title: "Create a space (a community squad)",
       description:
-        "Create a space owned by the user: a private home for their community (a WhatsApp/Telegram/Discord group, a founders' circle, an accelerator cohort) where members back each other's launches. Free. Returns an invite_url to share with the community; members join with it (join_space). Then any campaign tool run with this space_id (boost_post, create_campaign with members_only, create_content_campaign, create_action_campaign) is MEMBERS-ONLY: only members see it and they earn Stars. A space with 0 members cannot run a campaign yet, so the next step is always to share the invite link. Use it when the user leads a community, or wants a group that supports each other's launches. Do NOT use it just to run one campaign on the public network — omit space_id for that. Confirm the space name with the user first; a user can own up to 20 active spaces.",
+        "Create a space owned by the user: a private home for their community (a WhatsApp/Telegram/Discord group, a founders' circle, an accelerator cohort) where members back each other's launches. Free. Returns an invite_url to share with the community; members join with it (join_space). Then any campaign tool run with this space_id (boost_post, create_campaign with members_only, create_content_campaign, create_action_campaign) is MEMBERS-ONLY: only members see it and they earn Stars. A space with 0 members cannot run a campaign yet, so the next step is always to share the invite link. Use it when the user leads a community, or wants a group that supports each other's launches. Do NOT use it just to run one campaign on the ProductClank network — omit space_id for that. Confirm the space name with the user first; a user can own up to 20 active spaces.",
       inputSchema: {
         name: z.string().min(1).max(100).describe("The space name members see when they join, e.g. the community's name"),
         description: z
@@ -72,7 +72,7 @@ export function registerSquadTools(server: McpServer): void {
     {
       title: "Find a squad to hire",
       description:
-        "The distribution squads a brand can hire. Free. The first is always the ProductClank network (squad_id \"productclank\"): SELF-SERVE, no approval, no squad fee — run any campaign on the public network and pay per action in credits; its `plays` name the tool for each goal. Then house squads run by ProductClank (by niche: AI tools, developer tools, crypto…) and approved community/agency squads, with their proven numbers (roster, delivered posts, measured views). Those are brokered: hire_squad sends a request the team approves (min budget and squad fee in brokered_hire_terms). Recommend the ProductClank network as the easy first try; suggest a house or community squad when the user wants a niche audience and has the budget.",
+        "The distribution squads a brand can hire. Free. The first is always the ProductClank network (squad_id \"productclank\"): SELF-SERVE, no approval, no squad fee — run any campaign on the ProductClank network and pay per action in credits; its `plays` name the tool for each goal. Then house squads run by ProductClank (by niche: AI tools, developer tools, crypto…) and approved community/agency squads, with their proven numbers (roster, delivered posts, measured views). Those are brokered: hire_squad sends a request the team approves (min budget and squad fee in brokered_hire_terms). Recommend the ProductClank network as the easy first try; suggest a house or community squad when the user wants a niche audience and has the budget.",
       inputSchema: {},
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },

@@ -117,7 +117,7 @@ export function registerActionTaskTools(server: McpServer): void {
         title: z.string().min(1).max(120),
         brief: z.string().max(4000).optional().describe("What the campaign is for, shown to participants"),
         product_id: z.string().optional().describe("From search_products / create_product"),
-        space_id: z.string().optional().describe("Run inside one of the user's spaces (id from list_spaces; members only, Stars). Omit for the public network."),
+        space_id: z.string().optional().describe("Run inside one of the user's spaces (id from list_spaces; members only, Stars). Omit for the ProductClank network."),
         target_url: z.string().url().optional().describe("Where each task's tracked link sends people (the product / a landing page). Default: the product's website."),
         tasks: z.array(taskSchema).min(1).max(50),
         claim_ttl_hours: z.number().int().min(1).max(168).optional().describe("Default hold for exclusive tasks (24)"),

@@ -81,7 +81,7 @@ export function registerTikTokCampaignTools(server: McpServer): void {
         post_text: z.string().optional().describe("Optional — the video caption, if known. Skips the wait on a TikTok posted under a minute ago."),
         spread_over_hours: z.number().int().min(2).max(72).optional().describe("Optional — pace each boost over this many hours instead of all at once. Same price."),
         product_id: z.string().optional().describe("Optional product UUID (from search_products) to tailor the replies and name the quiz."),
-        space_id: z.string().optional().describe("Optional — run it MEMBERS-ONLY in this space (id from list_spaces): only that space's members see and do it, they earn Stars, nothing reaches the public network. Ask the user \"public network or only <space>'s members?\" when list_spaces shows a space. Omit for the public network."),
+        space_id: z.string().optional().describe("Optional — run it MEMBERS-ONLY in this space (id from list_spaces): only that space's members see and do it, they earn Stars, nothing reaches the ProductClank network. Ask the user \"the ProductClank network or only <space>'s members?\" when list_spaces shows a space. Omit for the ProductClank network."),
         confirmed: z.boolean().optional().describe("Set true only after the user approved the plan and its credit totals. Omit to get the free plan."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
