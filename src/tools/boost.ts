@@ -21,6 +21,15 @@ function bookmarksTip(platform: string, actionType: string): { bookmarks_tip?: s
   };
 }
 
+/** Largest `count` each action accepts (the API enforces the same limits). */
+const COUNT_MAX = {
+  replies: 10,
+  quote: 10,
+  likes: 300,
+  repost: 100,
+  bookmarks: 100,
+} as const;
+
 export function registerBoostTools(server: McpServer): void {
   server.registerTool(
     "boost_post",
@@ -58,7 +67,7 @@ export function registerBoostTools(server: McpServer): void {
           .max(300)
           .optional()
           .describe(
-            "Replies / quote: how many drafts to generate, 1–10 (default 10), billed 20 credits per draft — 3 replies = 60 credits. Likes: how many likes, 1–300 (default 30), billed 10 credits per like — 100 likes = 1,000 credits. Repost / bookmarks: 1–100 (default 10), billed 30 credits each."
+            "The maximum depends on action_type (300 is for likes only). Replies / quote: how many drafts to generate, 1–10 (default 10), billed 20 credits per draft — 3 replies = 60 credits. Likes: how many likes, 1–300 (default 30), billed 10 credits per like — 100 likes = 1,000 credits. Repost / bookmarks: 1–100 (default 10), billed 30 credits each."
           ),
         spread_over_hours: z
           .number()
@@ -104,12 +113,21 @@ export function registerBoostTools(server: McpServer): void {
     async ({ post_url, product_id, action_type, reply_guidelines, count, post_text, spread_over_hours, watch_quiz, space_id }, extra) => {
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
+      // The schema's 300 is the likes ceiling; the other actions stop lower.
+      // Refuse here with the real limit instead of sending a call that cannot run.
+      const action = action_type ?? "replies";
+      const maxCount = COUNT_MAX[action];
+      if (count !== undefined && count > maxCount) {
+        return errorResult(
+          `count ${count} is above the limit for ${action}: 1–${maxCount}. Nothing was created or charged — call again with a count in range.`
+        );
+      }
       try {
         const result = await api.boostPost({
           callerUserId: userId,
           postUrl: post_url,
           productId: product_id,
-          actionType: action_type ?? "replies",
+          actionType: action,
           replyGuidelines: reply_guidelines,
           count,
           postText: post_text,

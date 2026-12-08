@@ -52,6 +52,12 @@ const contentInputSchema = {
     .string()
     .optional()
     .describe("Links or references to include in the campaign"),
+  space_id: z
+    .string()
+    .optional()
+    .describe(
+      "Optional — run the campaign MEMBERS-ONLY in this space (id from list_spaces): only its members see it and they earn Stars; nothing reaches the public network. Ask the user \"public network or only <space>'s members?\" when list_spaces shows a space — it cannot be changed after launch. A space with 0 members cannot run a campaign. Omit for the public network."
+    ),
 };
 
 type ContentArgs = {
@@ -62,6 +68,7 @@ type ContentArgs = {
   preferred_platform?: string;
   additional_guidelines?: string;
   references?: string;
+  space_id?: string;
 };
 
 function toParams(userId: string, args: ContentArgs): api.ContentCampaignParams {
@@ -74,6 +81,7 @@ function toParams(userId: string, args: ContentArgs): api.ContentCampaignParams 
     preferredPlatform: args.preferred_platform,
     additionalGuidelines: args.additional_guidelines,
     references: args.references,
+    spaceId: args.space_id,
   };
 }
 
@@ -113,7 +121,7 @@ export function registerContentTools(server: McpServer): void {
     {
       title: "Preview a content campaign",
       description:
-        "Preview a content campaign for a product BEFORE launching it. FREE — nothing is created and no credits are charged. Returns an AI-drafted campaign (title, description, call-to-action) plus whether the user can afford to launch it (1000 credits). Show the user the draft AND the credit cost, get an explicit yes, then call create_content_campaign — never launch off the back of the preview alone. Requires a product_id from search_products; write the campaign_message brief from what you know about the product.",
+        "Preview a content campaign for a product BEFORE launching it. FREE — nothing is created and no credits are charged. Returns an AI-drafted campaign (title, description, call-to-action) plus whether the user can afford to launch it (1000 credits). Show the user the draft AND the credit cost, get an explicit yes, then call create_content_campaign — never launch off the back of the preview alone. Requires a product_id from search_products; write the campaign_message brief from what you know about the product. Call list_spaces first: for a members-only campaign pass space_id here and again on create_content_campaign (the preview does not check the space).",
       inputSchema: contentInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -149,7 +157,7 @@ export function registerContentTools(server: McpServer): void {
     {
       title: "Launch a content campaign",
       description:
-        "Launch a content campaign: rally the ProductClank community to create content (posts, threads, videos) for a product. Spends 1000 credits. The platform's AI expands your brief into a full campaign and auto-activates it; community submissions and winner selection happen in the ProductClank web app. Requires a product_id from search_products. Preview with suggest_content_campaign and confirm the 1000-credit cost with the user before calling.",
+        "Launch a content campaign: rally the ProductClank community to create content (posts, threads, videos) for a product. Spends 1000 credits. The platform's AI expands your brief into a full campaign and auto-activates it; community submissions and winner selection happen in the ProductClank web app. Requires a product_id from search_products. Call list_spaces first: for a members-only campaign pass the chosen space_id; omit it for the public network. Preview with suggest_content_campaign and confirm the 1000-credit cost with the user before calling.",
       inputSchema: contentInputSchema,
       annotations: {
         readOnlyHint: false,
@@ -174,9 +182,14 @@ export function registerContentTools(server: McpServer): void {
           // can share the campaign; admin_url is where they manage it.
           public_url: result.campaign.public_url,
           admin_url: result.campaign.admin_url,
+          // Stated, never inferred: a launch meant for a space must not go
+          // public in silence (and vice versa).
+          reach: result.campaign.space_id ? "space members only" : "public network",
           credits_used: result.credits.credits_used,
           credits_remaining: result.credits.credits_remaining,
-          note: "Campaign is generating its brief (usually ready in 2–5 minutes) and will auto-activate. Share public_url with the community; review submissions and pick winners at admin_url.",
+          note: result.campaign.space_id
+            ? "Campaign is generating its brief (usually ready in 2–5 minutes) and will auto-activate inside the space, where only its members see it — it is NOT on the public board. Review submissions and pick winners at admin_url."
+            : "Campaign is generating its brief (usually ready in 2–5 minutes) and will auto-activate. Share public_url with the community; review submissions and pick winners at admin_url.",
           next_step:
             "Creators are paid from a cash bounty the user deposits — that is what brings submissions in. Ask the user for a pool size, then set_content_bounty (preview first) and give them its fund_url.",
         });

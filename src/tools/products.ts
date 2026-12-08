@@ -21,7 +21,7 @@ export function registerProductTools(
     {
       title: "Search ProductClank products",
       description:
-        `Search the user's ProductClank products by name and return their IDs. A product_id is required to create ${profile === "creator" ? "a campaign" : "or boost a campaign"} — use this to resolve it, then confirm the match with the user.`,
+        `Search the user's ProductClank products by name and return their IDs. Use it before tools that require a product_id (create_campaign, create_content_campaign), then confirm the match with the user.${profile === "creator" ? "" : " boost_post does NOT need one: a post URL is enough, so look a product up there only to tailor the replies with its name."}`,
       inputSchema: {
         query: z.string().describe("Product name or keyword to search for"),
         limit: z

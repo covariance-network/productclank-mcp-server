@@ -28,6 +28,8 @@ export interface ContentCampaignParams {
   preferredPlatform?: string;
   additionalGuidelines?: string;
   references?: string;
+  /** Members-only audience: a space id from listCampaignSpaces. Omit = public. */
+  spaceId?: string;
 }
 
 /** The AI-composed campaign returned by a dry-run preview (never persisted). */
@@ -65,6 +67,9 @@ export interface CreateContentCampaignResult {
     public_url: string;
     /** Per-campaign management page (review submissions, pick winners). */
     admin_url: string;
+    /** "community" when it runs members-only in a space, else "public". */
+    reach?: string;
+    space_id?: string | null;
   };
   credits: {
     credits_used: number;
@@ -91,6 +96,7 @@ function buildBody(params: ContentCampaignParams, dryRun: boolean) {
       ? { additional_guidelines: params.additionalGuidelines }
       : {}),
     ...(params.references ? { references: params.references } : {}),
+    ...(params.spaceId ? { space_id: params.spaceId } : {}),
   };
 }
 
