@@ -25,21 +25,18 @@ function pricingForProfile(pricing: CreditPricing, profile: ToolProfile): Credit
   };
 }
 
-// Descriptions are profile-aware where they name boost (an engagement-signal
-// tool the creator profile does not serve). See ./index.ts for why.
+// The description names no prices (they come live in the result); the profile
+// only filters which prices the creator endpoint is shown. See ./index.ts.
 export function registerCreditTools(
   server: McpServer,
   profile: ToolProfile = "full"
 ): void {
-  const boostCosts =
-    profile === "creator" ? "" : "a reply or quote-post boost 200; likes/bookmarks/reposts 300; ";
-
   server.registerTool(
     "check_balance",
     {
       title: "Check credit balance",
       description:
-        `Free. The connected user's credit balance and plan, PLUS live pricing: every action's cost in credits with a dollar range, every growth play priced at test / standard / scale (pricing.plays), top-up packs and plans. Call it before planning or recommending any spend, and quote these prices — never guess or look them up. Pricing is pay-per-action: every tool works on any account whose balance covers the action; plans are only a cheaper rate for steady monthly spend. Typical costs: a content campaign 1000; ${boostCosts}a discovery campaign 10 to create + 12/post discovered.`,
+        `Free. The connected user's credit balance and plan, PLUS live pricing: every action's cost in credits with a dollar range, every growth play priced at test / standard / scale (pricing.plays), top-up packs and plans. Call it before planning or recommending any spend, and quote these prices — never guess or look them up. Pricing is pay-per-action: every tool works on any account whose balance covers the action; plans are only a cheaper rate for steady monthly spend. Prices are in the result (pricing.action_costs), never in this text.`,
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

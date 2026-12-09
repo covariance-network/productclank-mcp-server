@@ -27,7 +27,9 @@ export function registerPostTools(server: McpServer): void {
           .describe("How many replies to read (default 100). Billed 1 credit per started 100."),
         cursor: z.string().optional().describe("next_cursor from the previous call, to read the next page(s)."),
       },
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+      // Reads public replies and creates nothing. It does bill (1 credit per page),
+      // but the hints model data changes, not cost — the description carries the price.
+      annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async (args, extra) => {
       const userId = getUserId(extra as ToolExtra);
