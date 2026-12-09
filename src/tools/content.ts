@@ -57,7 +57,7 @@ const contentInputSchema = {
     .string()
     .optional()
     .describe(
-      "Optional — run the campaign MEMBERS-ONLY in this space (id from list_spaces): only its members see it and they earn Stars; nothing reaches the public network. Ask the user \"public network or only <space>'s members?\" when list_spaces shows a space — it cannot be changed after launch. A space with 0 members cannot run a campaign. Omit for the public network."
+      "Optional — run the campaign MEMBERS-ONLY in this space (id from list_spaces): only its members see it and they earn Stars; nothing reaches the ProductClank network. Ask the user \"the ProductClank network or only <space>'s members?\" when list_spaces shows a space — it cannot be changed after launch. A space with 0 members cannot run a campaign. Omit for the ProductClank network."
     ),
 };
 
@@ -158,7 +158,7 @@ export function registerContentTools(server: McpServer): void {
     {
       title: "Launch a content campaign",
       description:
-        "Launch a content campaign: rally the ProductClank community to create content (posts, threads, videos) for a product. Spends 1000 credits. The platform's AI expands your brief into a full campaign and auto-activates it; community submissions and winner selection happen in the ProductClank web app. Requires a product_id from search_products. Call list_spaces first: for a members-only campaign pass the chosen space_id; omit it for the public network. Preview with suggest_content_campaign and confirm the 1000-credit cost with the user before calling.",
+        "Launch a content campaign: rally the ProductClank community to create content (posts, threads, videos) for a product. Spends 1000 credits. The platform's AI expands your brief into a full campaign and auto-activates it; community submissions and winner selection happen in the ProductClank web app. Requires a product_id from search_products. Call list_spaces first: for a members-only campaign pass the chosen space_id; omit it for the ProductClank network. Preview with suggest_content_campaign and confirm the 1000-credit cost with the user before calling.",
       inputSchema: contentInputSchema,
       annotations: {
         readOnlyHint: false,
@@ -185,11 +185,11 @@ export function registerContentTools(server: McpServer): void {
           admin_url: result.campaign.admin_url,
           // Stated, never inferred: a launch meant for a space must not go
           // public in silence (and vice versa).
-          reach: result.campaign.space_id ? "space members only" : "public network",
+          reach: result.campaign.space_id ? "space members only" : "ProductClank network",
           credits_used: result.credits.credits_used,
           credits_remaining: result.credits.credits_remaining,
           note: result.campaign.space_id
-            ? "Campaign is generating its brief (usually ready in 2–5 minutes) and will auto-activate inside the space, where only its members see it — it is NOT on the public board. Review submissions and pick winners at admin_url."
+            ? "Campaign is generating its brief (usually ready in 2–5 minutes) and will auto-activate inside the space, where only its members see it — it is NOT on the ProductClank network board. Review submissions and pick winners at admin_url."
             : "Campaign is generating its brief (usually ready in 2–5 minutes) and will auto-activate. Share public_url with the community; review submissions and pick winners at admin_url.",
           next_step:
             "Creators are paid from a cash bounty the user deposits — that is what brings submissions in. Ask the user for a pool size, then set_content_bounty (preview first) and give them its fund_url.",

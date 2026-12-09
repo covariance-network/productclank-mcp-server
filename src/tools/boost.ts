@@ -179,5 +179,5 @@ function describeBoostSpace(campaign: {
   if (!space && campaign.space_id) {
     return `${campaign.space_id}: members only`;
   }
-  return `${space?.name ?? "ProductClank network"}: the public network, open to every ProductClank member`;
+  return `${space?.name ?? "ProductClank network"}: the ProductClank network, open to every ProductClank member`;
 }
