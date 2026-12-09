@@ -304,7 +304,7 @@ export function registerCampaignTools(
     {
       title: "Create a discovery campaign",
       description:
-        "Create a discovery campaign: it finds relevant social posts by keyword and drafts replies. BEFORE calling, derive keywords and search_context yourself by actually reading the product's site (free, and most of the campaign's quality); if you cannot browse, say so and use what the user tells you, never the name alone. Small fee to create; posts are billed by generate_posts (prices: check_balance). Needs a product_id. Ask, don't assume: who posts the drafts (visibility, default private), on X what replies are for (reply_approach), which platform, and the ProductClank network or a space's members. Relay the result's decision_offer. Research runs at create: read get_research before generate_posts.",
+        "Create a discovery campaign: it finds relevant social posts by keyword and drafts replies. BEFORE calling, derive keywords and search_context yourself by reading the product's site (free, and most of the campaign's quality); if you cannot browse, say so and use what the user tells you, never the name alone. Small fee to create; posts are billed by generate_posts (prices: check_balance). Needs a product_id. Ask, don't assume: who posts the drafts (visibility, default private), on X what replies are for (reply_approach), which platform, and the ProductClank network or a space's members. Relay the result's decision_offer. Research runs at create: read get_research before generate_posts.",
       inputSchema: {
         product_id: z.string().describe("Product UUID (from search_products or create_product)"),
         title: z.string().describe("Campaign title, e.g. 'Grow Acme — AI devtools conversations'"),
