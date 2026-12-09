@@ -35,7 +35,7 @@ export function registerParticipationTools(
         screenshotActions,
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().describe("Default 25"),
-        offset: z.number().int().min(0).optional(),
+        offset: z.number().int().min(0).optional().describe("Pagination offset (default 0)"),
         campaign_id: z.string().optional().describe("Restrict to one campaign"),
         space_id: z
           .string()
@@ -272,7 +272,7 @@ export function registerParticipationTools(
       description:
         "Submit the user's work for a campaign. Three ways to prove it, and any one is enough: proof_url (content they published or an action they took), media_url (a hosted image or video made for the task — the ad-hoc creative case: a demo clip, a mockup, a designed asset), and description (max 500 chars). Media must already be hosted somewhere public and reachable — this API takes links, never uploads; a direct image link is shown to the reviewer inline, anything else (a video, a Loom) is shown as a link they open. If a URL is an X post it must be published by the user's linked X handle (author-verified); other URLs are accepted as-is. Lands as PENDING — the campaign owner reviews and rewards ship on approval (community campaigns pay Stars, public ones leaderboard points). Duplicate URLs are rejected. Check status afterward with get_my_submissions. ACTION CAMPAIGNS (get_campaign_brief shows kind 'action_tasks' and a tasks list): pass task_id — an exclusive task must be claimed first (claim_task) — and the proof the task asks for: proof_url (a link to the post / listing / comment) and/or screenshot_url (from upload_proof_screenshot).",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from find_open_campaigns"),
         proof_url: z
           .string()
           .url()
@@ -325,7 +325,7 @@ export function registerParticipationTools(
       title: "Check campaign submission status",
       description:
         "The connected user's submissions to one campaign: pending / approved / rejected, with the reviewer's notes. Free, read-only. Use to report outcomes back to the user after submit_campaign_work.",
-      inputSchema: { campaign_id: z.string() },
+      inputSchema: { campaign_id: z.string().describe("Campaign id from find_open_campaigns") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ campaign_id }, extra) => {

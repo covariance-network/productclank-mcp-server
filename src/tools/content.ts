@@ -217,8 +217,8 @@ export function registerContentTools(server: McpServer): void {
         tiers: z
           .array(
             z.object({
-              rank_start: z.number().int().min(1),
-              rank_end: z.number().int().min(1),
+              rank_start: z.number().int().min(1).describe("First rank this tier pays (1 = winner)"),
+              rank_end: z.number().int().min(1).describe("Last rank this tier pays, inclusive (same as rank_start for a single rank)"),
               percent: z.number().positive().describe("Share of the pool for this band, split evenly across its ranks"),
             })
           )

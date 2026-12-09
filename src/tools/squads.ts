@@ -109,8 +109,8 @@ export function registerSquadTools(server: McpServer): void {
         custom_creators: z.number().int().min(21).max(1000).optional().describe("Brokered, squad_size custom only: how many creators"),
         product_url: z.string().optional().describe("Brokered: the product's website"),
         timeline: z.string().max(200).optional().describe("Brokered: launch date or timing, e.g. \"launch on Dec 10\""),
-        company_name: z.string().max(200).optional(),
-        contact_name: z.string().max(200).optional(),
+        company_name: z.string().max(200).optional().describe("The brand or company hiring the squad"),
+        contact_name: z.string().max(200).optional().describe("Who the team should reply to"),
         email: z.string().optional().describe("Brokered: where the team replies. Default: the account email"),
         confirmed: z
           .boolean()

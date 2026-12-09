@@ -46,13 +46,13 @@ function applicationPayload(r: api.ScoutApplicationResult) {
 
 const profileEdits = z
   .object({
-    headline: z.string().max(140).optional(),
-    niches: z.array(z.string()).max(8).optional(),
-    audience: z.string().max(400).optional(),
-    companyTypes: z.array(z.string()).max(8).optional(),
-    roles: z.array(z.string()).max(8).optional(),
-    tone: z.string().max(200).optional(),
-    neverPitch: z.array(z.string()).max(10).optional(),
+    headline: z.string().max(140).optional().describe("One-line summary of who the scout is"),
+    niches: z.array(z.string()).max(8).optional().describe("Niches the scout knows"),
+    audience: z.string().max(400).optional().describe("Who follows or listens to the scout"),
+    companyTypes: z.array(z.string()).max(8).optional().describe("Kinds of companies the scout can introduce"),
+    roles: z.array(z.string()).max(8).optional().describe("Roles of the people the scout reaches"),
+    tone: z.string().max(200).optional().describe("How the scout writes and speaks"),
+    neverPitch: z.array(z.string()).max(10).optional().describe("Things the scout will not pitch"),
   })
   .optional()
   .describe("Only the fields the user changed. Everything else keeps the drafted profile.");
@@ -143,7 +143,7 @@ export function registerScoutTools(server: McpServer): void {
         "Move a deal forward. stage 'sent' + replyUrl (the URL of the reply the user posted on X) records the reply and awards Stars; it must be the user's own reply, not the founder's post. Later stages are private pipeline steps: 'replied' (the founder answered), 'call_booked', 'closed_won', 'lost'. Free. Only report what the user tells you happened.",
       inputSchema: {
         dealId,
-        stage: z.enum(["sent", "replied", "call_booked", "closed_won", "lost"]),
+        stage: z.enum(["sent", "replied", "call_booked", "closed_won", "lost"]).describe("Where the deal stands now"),
         replyUrl: z.string().url().optional().describe("Required for 'sent': https://x.com/<user>/status/<id> of the user's reply."),
         note: z.string().max(1000).optional().describe("Optional private note on this step."),
       },
@@ -168,7 +168,7 @@ export function registerScoutTools(server: McpServer): void {
       title: "Rate a scout deal",
       description:
         "Tell ProductClank whether this deal was a good pick: 'would_send' or 'would_not'. Free. It tunes which posts the matcher picks for this scout. Ask the user when they skip or finish a deal.",
-      inputSchema: { dealId, rating: z.enum(["would_send", "would_not"]) },
+      inputSchema: { dealId, rating: z.enum(["would_send", "would_not"]).describe("Whether this deal was a good pick for the scout") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ dealId, rating }, extra) => {
@@ -284,8 +284,8 @@ export function registerScoutTools(server: McpServer): void {
         profile: profileEdits,
         boundaries: z
           .object({
-            channels: z.array(z.enum(["public_replies", "dms", "intros"])).min(1),
-            dealsPerDay: z.union([z.literal(1), z.literal(3), z.literal(5)]),
+            channels: z.array(z.enum(["public_replies", "dms", "intros"])).min(1).describe("Ways the scout is willing to reach out"),
+            dealsPerDay: z.union([z.literal(1), z.literal(3), z.literal(5)]).describe("Most deals the scout wants per day"),
           })
           .optional()
           .describe("Required on the first submit."),

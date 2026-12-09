@@ -70,7 +70,7 @@ export function registerSupportTools(server: McpServer): void {
       description:
         "Read the status of issues you reported with report_issue, and ProductClank's replies. Without ticket_id: your recent tickets (look for has_reply:true). With ticket_id: the full conversation. Free, read-only. Check at the start of a session if you reported something earlier.",
       inputSchema: {
-        ticket_id: z.string().optional(),
+        ticket_id: z.string().optional().describe("One ticket to read; omit to list the user's tickets"),
         limit: z.number().int().min(1).max(50).optional().describe("Default 20 (list mode)."),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
