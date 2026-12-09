@@ -9,6 +9,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as api from "../lib/api/index.js";
+import { scaleHint } from "./scaleHint.js";
 import { getUserId, textResult, errorResult, toolError, NOT_AUTHED, type ToolExtra } from "./_shared.js";
 
 const MODELS = ["ChatGPT", "Claude", "Gemini", "Perplexity", "Grok"] as const;
@@ -100,6 +101,7 @@ export function registerAiVisibilityTools(server: McpServer): void {
           report_generated_at: r.report_generated_at,
           report_url: r.report_url,
           next_step: r.next_step,
+          ...(await scaleHint(userId, "ai_visibility")),
         });
       } catch (error) {
         return toolError(error, "Could not load the check results");

@@ -72,6 +72,7 @@ import { z } from "zod";
 import * as api from "../lib/api/index.js";
 import { ApiError } from "../lib/api/client.js";
 import { config } from "../config.js";
+import { scaleHint } from "./scaleHint.js";
 import {
   getNetworkEvidence,
   type DistributionEvidence,
@@ -569,15 +570,30 @@ export function registerCampaignTools(
     {
       title: "Discover posts & draft replies",
       description:
-        "Run the campaign's discovery pipeline: scrapes social platforms for posts matching the keywords and drafts a community reply for each. Costs 12 credits PER POST discovered (a typical run finds 5–20 posts, so 60–240 credits) and can take a few minutes. Check check_balance first and confirm the spend with the user. Then use get_posts to read results and review_posts to prune irrelevant ones.",
-      inputSchema: { campaign_id: z.string() },
+        "Run the campaign's discovery pipeline: scrapes social platforms for posts matching the keywords and drafts a community reply for each. Billed PER POST found (price in check_balance), up to the campaign's per-run size (5 unless the owner changed it), and can take a few minutes. Set max_posts to cap this run lower, e.g. max_posts 2 for a cheap first look; the result's run_limit states the ceiling that applied. Check check_balance first and confirm the worst-case spend with the user. Then use get_posts to read results and review_posts to prune irrelevant ones.",
+      inputSchema: {
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
+        max_posts: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe(
+            "Most posts this run may find and bill. It can only LOWER the campaign's per-run size (a larger value is reduced to it). Omit to use the campaign's size."
+          ),
+      },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    async ({ campaign_id }, extra) => {
+    async ({ campaign_id, max_posts }, extra) => {
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
       try {
-        const result = await api.generatePosts({ callerUserId: userId, campaignId: campaign_id });
+        const result = await api.generatePosts({
+          callerUserId: userId,
+          campaignId: campaign_id,
+          maxPosts: max_posts,
+        });
         // Drafts in hand is the moment the "so what happens to these?" question
         // actually arises — so the distribution choice (with live network
         // proof) belongs on THIS result, not only back at create time.
@@ -808,8 +824,12 @@ export function registerCampaignTools(
     {
       title: "Campaign results & cost per usable reply",
       description:
-        "The cumulative scorecard for a campaign: the funnel (posts discovered → kept → replies drafted → claimed → posted → approved), the approval rate, whether posted replies survived on-platform, the engagement they drew, total credits spent broken down by operation, and the cost per usable reply. Free, and it never scrapes — unlike the web report it costs nothing to poll. Use it to answer 'is this working and what am I paying for it?'.",
-      inputSchema: { campaign_id: z.string() },
+        profile === "creator"
+          ? "The cumulative scorecard for a campaign. Free, and it never scrapes. The funnel (posts discovered → kept → replies drafted → claimed → posted → approved), approval rate, whether posted replies survived on-platform, the engagement they drew, and credits per usable reply. Also returns next_spend: what more of this play costs and whether the balance covers it. Use it to answer 'is this working and what am I paying for it?'."
+          : "The cumulative scorecard for a discovery campaign OR a boost_post boost. Free, and it never scrapes. For replies and quote posts: the funnel (posts discovered → kept → drafted → claimed → posted → approved), approval rate, whether posted replies survived on-platform, the engagement they drew, and credits per usable reply. For likes, reposts and bookmarks (they leave no posted reply): read by_action — slots bought, done, still open — and credits_per_action_done. Also returns next_spend: what more of this play costs and whether the balance covers it. Use it to answer 'is this working and what am I paying for it?'.",
+      inputSchema: {
+        campaign_id: z.string().describe("Campaign id from create_campaign, boost_post or list_campaigns"),
+      },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ campaign_id }, extra) => {
@@ -821,14 +841,31 @@ export function registerCampaignTools(
           campaignId: campaign_id,
         });
         const perReply = result.spend.credits_per_usable_reply;
+        // Likes / reposts / bookmarks never become a "usable reply", so the
+        // reply wording below would report a working boost as a failure.
+        const nonReply = Object.entries(result.by_action ?? {}).filter(
+          ([, row]) => row.with_link === null
+        );
+        const nonReplyNote =
+          nonReply.length > 0
+            ? nonReply
+                .map(([action, row]) => `${row.done} of ${row.slots} ${action} slots done (${row.open} still open)`)
+                .join("; ")
+            : null;
+        const isBoost = result.campaign.campaign_type === "boost";
+        // The creator endpoint never names boosts (see ./index.ts).
+        const play = isBoost ? (profile === "creator" ? null : "launch_boost") : "discovery";
         return textResult({
           ...result,
           user_note:
-            perReply != null
+            nonReplyNote != null && perReply == null
+              ? `${result.spend.credits_spent} credits spent so far: ${nonReplyNote}. These actions leave no posted reply, so report them from by_action — not from the reply funnel or credits_per_usable_reply. Open slots are still available to members, not lost.`
+              : perReply != null
               ? `${result.spend.credits_spent} credits spent so far, ${result.spend.usable_replies} usable replies out of it — about ${perReply} credits each. Report the funnel honestly: the approval and survival rates below cover only what has actually been judged or checked.`
               : `${result.spend.credits_spent} credits spent so far, with no usable replies yet. Say so plainly rather than reporting the raw counts as success — if posts were found but nothing was posted, the campaign is private and waiting on the user (or on the community, if they want to open it up).`,
           reading_guide:
-            "approval_rate is over judged replies only (see approval_sample); survival_rate is null until enough replies were checked; engagement covers only swept replies. A removed reply is usually a moderator decision, not fraud.",
+            "approval_rate is over judged replies only (see approval_sample); survival_rate is null until enough replies were checked; engagement covers only swept replies. A removed reply is usually a moderator decision, not fraud. by_action: done = a member completed the slot; with_link is null for actions that leave no link (likes, reposts, bookmarks).",
+          ...(await scaleHint(userId, play)),
         });
       } catch (error) {
         return toolError(error, "Results fetch failed");

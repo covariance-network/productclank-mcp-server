@@ -96,7 +96,7 @@ src/
 | `create_campaign` | campaigns | `POST /agents/campaigns` (`space_id` + `members_only` = members-only in a space) | 10 cr |
 | `list_campaigns` / `get_campaign` / `get_posts` | campaigns | `GET /agents/campaigns{,/{id},/{id}/posts}` | free |
 | `run_research` / `get_research` | campaigns | `POST/GET /agents/campaigns/{id}/research` | free |
-| `generate_posts` | campaigns | `POST /agents/campaigns/{id}/generate-posts` | 12 cr/post |
+| `generate_posts` | campaigns | `POST /agents/campaigns/{id}/generate-posts` (`max_posts` caps the run) | 12 cr/post, up to the campaign's per-run size |
 | `review_posts` | campaigns | `POST /agents/campaigns/{id}/review-posts` | 2 cr/post |
 | `regenerate_replies` | campaigns | `POST /agents/campaigns/{id}/regenerate-replies` | 5 cr/reply |
 | `skip_posts` | campaigns | `POST /agents/campaigns/{id}/skip-posts` (delete skipped posts + drafts; claimed/reserved kept in `blocked`) | free |
