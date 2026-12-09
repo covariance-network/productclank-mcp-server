@@ -54,7 +54,7 @@ const BUDGET = `Turning a budget into a plan:
 // had no space option, so the model picked create_action_campaign (the only tool
 // with space_id) and its one-task-per-place rule refused all ten tasks. Every
 // create tool now takes space_id; the model must ask where a campaign runs.
-const WHERE_IT_RUNS = `Where a campaign runs: before creating ANY campaign, call list_spaces (free). If the user has a space, ask "the public network, or only <space name>'s members?" — a campaign cannot move between the two later. For members-only, pass the space's id as space_id (create_campaign: space_id + members_only: true). Members earn Stars; nothing reaches the public network. A space with 0 members cannot run a campaign yet.`;
+const WHERE_IT_RUNS = `Where a campaign runs: before creating ANY campaign, call list_spaces (free). If the user has a space, ask "the ProductClank network, or only <space name>'s members?" — a campaign cannot move between the two later. For members-only, pass the space's id as space_id (create_campaign: space_id + members_only: true). Members earn Stars; nothing reaches the ProductClank network. A space with 0 members cannot run a campaign yet.`;
 
 const PLAYS: Record<ToolProfile, string> = {
   full: `Pick the play from the user's goal:

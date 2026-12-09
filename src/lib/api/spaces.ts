@@ -7,7 +7,7 @@
  * - hireSquad          → POST /api/v1/agents/squads/hire
  *
  * Every campaign create tool takes the returned `id` as `space_id` to run
- * members-only in that space (Stars, never the public network).
+ * members-only in that space (Stars, never the ProductClank network).
  */
 import { request } from "./client.js";
 

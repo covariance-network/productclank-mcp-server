@@ -98,7 +98,7 @@ export function registerBoostTools(server: McpServer): void {
           .string()
           .optional()
           .describe(
-            "Optional — run the boost MEMBERS-ONLY in this space (id from list_spaces): only its members see and take the slots, they earn Stars, and the space is pinged; nothing reaches the public network. `count` is capped at the space's member count (one slot per member) and billed for that size — the result says so in capped_to_members. Ask the user \"public network or only <space>'s members?\" when list_spaces shows a space. Omit for the public network."
+            "Optional — run the boost MEMBERS-ONLY in this space (id from list_spaces): only its members see and take the slots, they earn Stars, and the space is pinged; nothing reaches the ProductClank network. `count` is capped at the space's member count (one slot per member) and billed for that size — the result says so in capped_to_members. Ask the user \"the ProductClank network or only <space>'s members?\" when list_spaces shows a space. Omit for the ProductClank network."
           ),
       },
       annotations: {
@@ -145,7 +145,7 @@ export function registerBoostTools(server: McpServer): void {
           credits_used: result.credits.credits_used,
           credits_remaining: result.credits.credits_remaining,
           is_reboost: result.campaign.is_reboost,
-          reach: result.campaign.space_id ? "space members only" : "public network",
+          reach: result.campaign.space_id ? "space members only" : "ProductClank network",
           // Name the space it lives in: a public boost is in the ProductClank
           // network space, so "no space_id" must not read as "no space".
           space: describeBoostSpace(result.campaign),
@@ -179,5 +179,5 @@ function describeBoostSpace(campaign: {
   if (!space && campaign.space_id) {
     return `${campaign.space_id}: members only`;
   }
-  return `${space?.name ?? "ProductClank network"}: the public network, open to every ProductClank member`;
+  return `${space?.name ?? "ProductClank network"}: the ProductClank network, open to every ProductClank member`;
 }
