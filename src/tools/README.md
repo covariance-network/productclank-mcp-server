@@ -179,3 +179,12 @@ The server already declares `tools.listChanged` (the SDK sets it), but it
 never needs to send `notifications/tools/list_changed`: sessions live in
 memory, a redeploy drops them all, and the client re-initializes on the 404.
 Whether the client then refreshes a cached schema is up to the client.
+
+## Tool-list budget
+
+Every client loads the whole tool list on every request, so its size is paid by
+every user. `npm run check:tools` (CI: `tool-budget`) fails when a tool
+description is over 700 characters, an input has no description, or a tool has
+no annotations, and prints the total size per profile. Keep a description to
+what the tool is for, when to use it, and the decisions the user must make;
+put per-field detail on the field, and anything about the outcome in the result.

@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "check:parity": "node scripts/check-skill-parity.mjs",
-    "check:public": "tsx scripts/check-public-methods.ts"
+    "check:public": "tsx scripts/check-public-methods.ts",
+    "check:tools": "tsx scripts/check-tools.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

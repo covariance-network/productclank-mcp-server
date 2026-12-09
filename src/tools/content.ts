@@ -206,7 +206,7 @@ export function registerContentTools(server: McpServer): void {
     {
       title: "Set the cash bounty for a content campaign",
       description:
-        "A content campaign pays its creators from a cash prize pool the user deposits (the bounty); the best submissions, ranked by the owner, win it. Free — this sets the pool, it moves no money. TWO STEPS ON PURPOSE: (1) call WITHOUT confirmed: nothing is saved; you get the exact numbers — pool, the platform fee on top, total_due, and what each rank wins. Show them to the user. (2) Only after the user says yes, call again with confirmed:true: the pool is saved and you get fund_url — give that link to the user: it opens the campaign page at the deposit step, where they pay by card or USDC (signed in as the owner). The bounty is live once they deposit; check with get_content_campaign_results. Default token USDC; default split 1st 30% · ranks 2–5 20% · ranks 6–20 50% — for a small pool, suggest fewer winners so each prize is worth winning. A funded pool cannot be changed.",
+        "Set the cash prize pool (bounty) a content campaign pays its creators from; the best submissions, ranked by the owner, win it. Free: it sets the pool and moves no money. TWO STEPS: (1) call WITHOUT confirmed: nothing is saved; you get the pool, the platform fee on top, total_due and what each rank wins. Show the user. (2) After their yes, call with confirmed:true: the pool is saved and you get fund_url, where the user deposits by card or USDC, signed in as the owner. The bounty is live once funded (check get_content_campaign_results) and cannot be changed after. For a small pool, suggest fewer winners so each prize is worth winning.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign UUID from create_content_campaign"),
         pool_amount: z
@@ -223,7 +223,7 @@ export function registerContentTools(server: McpServer): void {
             })
           )
           .optional()
-          .describe("Prize bands from rank 1, no gaps, summing to 100. Omit for the default split."),
+          .describe("Prize bands from rank 1, no gaps, summing to 100. Omit for the default split (1st 30%, ranks 2–5 20%, ranks 6–20 50%)."),
         confirmed: z
           .boolean()
           .optional()
