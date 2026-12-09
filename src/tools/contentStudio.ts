@@ -37,7 +37,7 @@ const candidateSchema = z.object({
   platform: z
     .string()
     .optional()
-    .describe('Target platform label, e.g. "ProductClank X", "LinkedIn", "Farcaster".'),
+    .describe('Target platform label, e.g. "ProductClank X", "LinkedIn", "Farcaster". Must be one of the space\'s platforms; omit to use the first.'),
   template: z
     .string()
     .optional()
@@ -57,7 +57,7 @@ const candidateSchema = z.object({
 });
 
 const TAG_GUIDANCE =
-  "Tags are the user's labels in the web Queue's tag filter (e.g. a series or campaign week). Read tags_in_use from get_content_queue first and REUSE an existing tag when the posts belong to it; only make a new one for a genuinely new series, and use one clear, human name for it (e.g. \"Communities week\", not \"communities-week-2026-series\"). Spelling is matched case-insensitively to the existing tag.";
+  "Reuse a tag from get_content_queue's tags_in_use when the posts belong to it; make a new one only for a genuinely new series, with a plain human name (\"Communities week\").";
 
 const topicInputSchema = z.object({
   label: z.string().describe("The theme, e.g. 'Why distribution beats building'."),
@@ -126,7 +126,7 @@ export function registerContentStudioTools(server: McpServer): void {
     {
       title: "Draft content candidates",
       description:
-        "Draft one or more posts into a ProductClank content space. FREE. Call get_content_workspace FIRST and write in that brand's voice, post types and topics — the drafts are scored against exactly that voice by the reviewer a moment after they land, and the scores show in get_content_queue. `platform` must be one of the space's platforms (omit it to use the first). Candidates land in the user's 'All Content' queue for approval; nothing is auto-published. Up to 25 per call. This drafts into the user's OWN content pipeline — it is NOT a community content campaign (use create_content_campaign for that). When the posts form a series, pass the series name in `tags` so every post carries it. " + TAG_GUIDANCE,
+        "Draft one or more posts into a ProductClank content space. FREE. Call get_content_workspace FIRST and write in that brand's voice, post types and topics: a reviewer scores each draft against that voice moments after it lands (see get_content_queue). Drafts go to the user's queue for approval; nothing is published. Up to 25 per call. This is the user's OWN content pipeline, not a community content campaign (that is create_content_campaign). For a series, pass its name in `tags`.",
       inputSchema: {
         space_id: z.string().describe("Target content space UUID from list_content_spaces."),
         candidates: z
@@ -138,7 +138,7 @@ export function registerContentStudioTools(server: McpServer): void {
           .array(z.string())
           .max(20)
           .optional()
-          .describe("Labels stamped on EVERY candidate in this call — e.g. the series name. Max 20, 40 chars each."),
+          .describe(`Labels stamped on EVERY candidate in this call — e.g. the series name. Max 20, 40 chars each. ${TAG_GUIDANCE}`),
         source: z
           .enum(["agent", "skill"])
           .optional()
@@ -207,13 +207,13 @@ export function registerContentStudioTools(server: McpServer): void {
     {
       title: "Set up (or update) a brand's content space",
       description:
-        "Turn the content engine on for a brand from an onboarding conversation, or update its settings later. FREE with structured fields. Collect the answers FIRST (use the setup_content_space prompt: brand & site → audience → tone with the archetype options → platforms → post types → 3–8 topics → example posts), read them back to the user for a yes, THEN call this once. Target an existing space with space_id, or create a fresh solo space for the brand with new_space:{name}. First-time setup needs at least `voice` and `platforms`. Topics are appended (≤12 per call; keywords proposed when omitted). Pass `brand_doc` only when the user hands over a written brand template (it costs 5 credits to structure); answers you collected go in the fields for free. Nothing is published by this tool.",
+        "Turn the content engine on for a brand from an onboarding conversation, or update its settings later. FREE with structured fields. Collect the answers FIRST (the setup_content_space prompt walks through them: brand and site, audience, tone, platforms, post types, 3-8 topics, example posts), read them back for a yes, THEN call once. Target an existing space with space_id, or create one with new_space. First-time setup needs at least `voice` and `platforms`. Pass `brand_doc` only when the user hands over a written brand template (a paid step). Nothing is published by this tool.",
       inputSchema: {
         space_id: z.string().optional().describe("Existing space to enable/update (one of space_id / new_space is required)."),
         new_space: z
           .object({
             name: z.string().describe("Brand or product name — becomes the space name."),
-            description: z.string().optional(),
+            description: z.string().optional().describe("One line on what the space is for"),
           })
           .optional()
           .describe("Create a solo Amplify space for this brand (idempotent on name)."),
@@ -290,8 +290,8 @@ export function registerContentStudioTools(server: McpServer): void {
       description:
         "The inventory of aspects a brand talks about. FREE. action 'list' reads it; 'add' appends topics (≤12; keywords proposed when omitted); 'update' edits or pauses one (is_active:false keeps it but stops using it); 'remove' deletes one; 'suggest' brainstorms new KB-grounded ideas that differ from the existing topics — put them to the user, then 'add' the keepers.",
       inputSchema: {
-        space_id: z.string(),
-        action: z.enum(["list", "add", "update", "remove", "suggest"]),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
+        action: z.enum(["list", "add", "update", "remove", "suggest"]).describe("What to do with the topic inventory"),
         topics: z.array(topicInputSchema).max(12).optional().describe("add: the topics to append."),
         topic_id: z.string().optional().describe("update / remove: which topic."),
         label: z.string().optional().describe("update: new label."),
@@ -350,15 +350,15 @@ export function registerContentStudioTools(server: McpServer): void {
     {
       title: "Read the content queue with scores",
       description:
-        "The space's drafts as the user sees them: text, platform, status, tags, planned date, media (image/video), the post it quotes, schedule state, and the reviewer's score / verdict / one-line fix. FREE. Use it to present drafts one by one, to read back how drafts scored, and to pull a slice of the content plan: filter by tag (e.g. a campaign week), platform, or planned date window (planned_from / planned_to, YYYY-MM-DD; orders by planned date). status: active (default — pending + reviewed + staged), pending, reviewed, staged (approved, awaiting publish), scheduled (already in the user's scheduler — read-only), discarded, all (everything but discarded). counts are space-wide totals. tags_in_use lists every tag the space uses (most-used first) — check it before tagging a series. Call get_content_draft for one draft's per-axis score and earlier versions.",
+        "The space's drafts as the user sees them: text, platform, status, tags, planned date, media, the post it quotes, schedule state, and the reviewer's score, verdict and one-line fix. FREE. Use it to present drafts, read back scores, or pull a slice of the content plan by tag, platform or planned date. Statuses: staged = approved and awaiting publish; scheduled = already in the user's scheduler (read-only). counts are space-wide totals; tags_in_use lists the space's tags, most used first. For one draft's per-axis score and earlier versions, call get_content_draft.",
       inputSchema: {
-        space_id: z.string(),
-        status: z.enum(["active", "pending", "reviewed", "staged", "scheduled", "discarded", "all"]).optional(),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
+        status: z.enum(["active", "pending", "reviewed", "staged", "scheduled", "discarded", "all"]).optional().describe("Which drafts to list (default active = pending + reviewed + staged)"),
         tag: z.string().optional().describe("Only drafts with this tag (case-insensitive), e.g. \"Communities week\"."),
         platform: z.string().optional().describe("Only this platform label (exact), e.g. \"Lior X\"."),
         planned_from: z.string().optional().describe("Planned on or after this date (YYYY-MM-DD) or ISO time."),
         planned_to: z.string().optional().describe("Planned on or before this date (whole day) or ISO time."),
-        limit: z.number().int().min(1).max(100).optional(),
+        limit: z.number().int().min(1).max(100).optional().describe("Max drafts to return"),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -399,7 +399,7 @@ export function registerContentStudioTools(server: McpServer): void {
       description:
         "One draft with everything needed to iterate on it: text, media, the post it quotes, schedule state, the reviewer's per-axis breakdown, the score before the last rewrite, and its earlier versions (newest first). FREE. Each version has a version_id — pass it to revise_content_draft action:\"restore\" to bring that text back (e.g. \"the first hook was better\"). locked:true means it is already scheduled or live: do not try to change it; tell the user where to change it (locked_reason).",
       inputSchema: {
-        space_id: z.string(),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
         draft_id: z.string().describe("From get_content_queue."),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -427,11 +427,11 @@ export function registerContentStudioTools(server: McpServer): void {
     {
       title: "Approve, revise, plan, tag, restore, or discard a draft",
       description:
-        "Act on one draft in the user's queue. `stage` = the user approved it (mark ready to publish; to actually post it use publish_content_draft). `discard` drops it. `revise` rewrites it in the brand voice per a one-click preset — shorter, longer, punchier, deeper, simpler, more_specific, less_salesy, more_casual, more_formal — and/or a typed instruction (2 credits). `fix` makes the surgical change the reviewer's notes asked for (2). `humanize` strips the AI feel and keeps everything else (2). `review` scores it against the brand voice (2). `edit` replaces the text with what you or the user wrote (free) — when you can write the better version yourself, prefer edit over revise. `plan` puts it on the calendar for planned_at (YYYY-MM-DD or ISO time; null unplans; free; a plan, not a schedule). `restore` brings back an earlier version by version_id from get_content_draft (free; its old score returns when the filing is unchanged). Every text change saves the previous text as a version, so any step can be undone with restore. Any text change clears the old score. `tag` sets the draft's labels (free): `tags` replaces the list ([] clears), or `add_tags` / `remove_tags` change it in place — use add_tags to put existing posts into a series without dropping their other tags. " + TAG_GUIDANCE + " A scheduled or live draft cannot be changed except for tags (error draft_locked) — tell the user to change it in their scheduler. Stage and discard are the USER's decisions — act on their say-so, never on your own judgment. If the user's reaction should apply to every future draft (not just this one), use teach_content_voice instead.",
+        "Act on one draft in the user's queue. Actions: stage (user approved; post with publish_content_draft), discard, revise (rewrite in the brand voice by preset and/or instruction), fix (apply the reviewer's notes), humanize (strip the AI feel), review (score it), edit (replace the text; prefer it when you can write the better version), plan (calendar date, not a schedule), restore (an earlier version), tag. revise / fix / humanize / review cost 2 credits each; the rest are free. Text changes save the old version and clear the old score. A scheduled or live draft is locked except for tags. stage and discard are the USER's decisions. For feedback on every future draft, use teach_content_voice.",
       inputSchema: {
-        space_id: z.string(),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
         draft_id: z.string().describe("From get_content_queue or a write_content_candidates result."),
-        action: z.enum(["stage", "discard", "revise", "fix", "humanize", "review", "edit", "plan", "restore", "tag"]),
+        action: z.enum(["stage", "discard", "revise", "fix", "humanize", "review", "edit", "plan", "restore", "tag"]).describe("What to do to the draft; see the tool description for each"),
         preset: z.enum(api.REVISE_PRESETS).optional().describe("revise: the calibration chip the user clicked."),
         instruction: z.string().optional().describe("revise / fix / humanize: the user's note in their words."),
         text: z.string().optional().describe("edit: the replacement text."),
@@ -442,7 +442,7 @@ export function registerContentStudioTools(server: McpServer): void {
           .describe("plan: the day (YYYY-MM-DD) or ISO time to plan it for; null removes it from the calendar."),
         version_id: z.string().optional().describe("restore: a version_id from get_content_draft."),
         tags: z.array(z.string()).optional().describe("tag: the full tag list (replaces; [] clears)."),
-        add_tags: z.array(z.string()).optional().describe("tag: tags to add, keeping the others."),
+        add_tags: z.array(z.string()).optional().describe(`tag: tags to add, keeping the others (use it to put posts into a series). ${TAG_GUIDANCE}`),
         remove_tags: z.array(z.string()).optional().describe("tag: tags to remove."),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -505,7 +505,7 @@ export function registerContentStudioTools(server: McpServer): void {
       description:
         "Attach a photo to one draft (replaces its current image), so it goes out with the post. Pass EXACTLY one of image_url (a public https link to a JPEG / PNG / WebP / GIF — ProductClank downloads it and keeps its own copy) or image_base64 (the image bytes, base64 or a data: URL; keep it under ~3MB). Max 15MB by URL. FREE. remove:true detaches the image instead (kind:'video' detaches a video — a draft with a video posts the video, not the image). A scheduled or live draft can't be changed (draft_locked). Then publish it with publish_content_draft.",
       inputSchema: {
-        space_id: z.string(),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
         draft_id: z.string().describe("From get_content_queue or a write_content_candidates result."),
         image_url: z.string().url().optional().describe("Public https image URL."),
         image_base64: z.string().optional().describe("The image bytes, base64 (or a data:image/...;base64, URL)."),
@@ -553,9 +553,9 @@ export function registerContentStudioTools(server: McpServer): void {
     {
       title: "Publish a draft now or schedule it",
       description:
-        "Post one draft (its text + attached image or video) to one of the social accounts connected to the content space — immediately (publish_at 'now', the default) or at a future ISO time. quote_url (an X post link) posts it as a quote of that post. Steps: (1) call WITHOUT account_id to list the space's accounts (channels: account_id, network, handle, provider, cost_credits); (2) call with account_id and WITHOUT confirmed → a free preview, nothing is posted; show the user exactly what will go out, where and when, and the cost; (3) only after the user says yes, call again with confirmed:true. Cost: 1 credit per post on a Post for Me account (provider postforme), free on the space's own Typefully. This posts PUBLICLY from the user's own account — never post without their explicit yes to that preview. Post now usually returns the live link within ~20s (status live); otherwise status publishing and the link appears on the draft (get_content_draft) a few minutes later. A post the platform rejects goes back to Approved and the credit is refunded. cancel:true cancels a SCHEDULED post (free). No accounts? The user connects one in the content tool (Venues → Scheduling).",
+        "Post one draft (text plus attached image or video) from a social account connected to the content space, now or at a future time. This posts PUBLICLY from the user's own account. THREE STEPS: (1) call WITHOUT account_id to list the accounts and each one's cost; (2) call with account_id and WITHOUT confirmed for a free preview; show the user exactly what goes out, where, when and the cost; (3) only after their yes, call with confirmed:true. Post-now usually returns the live link in ~20s; otherwise it appears on the draft (get_content_draft) minutes later. A post the platform rejects goes back to Approved and is refunded. No accounts? The user connects one in the content tool.",
       inputSchema: {
-        space_id: z.string(),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
         draft_id: z.string().optional().describe("The draft to post. Not needed to list accounts."),
         account_id: z.string().optional().describe("From the channels list. Omit to list the space's accounts."),
         publish_at: z.string().optional().describe("'now' (default) or a future ISO datetime, e.g. 2026-12-01T09:00:00Z."),
@@ -647,7 +647,7 @@ export function registerContentStudioTools(server: McpServer): void {
       description:
         "Teach the engine. The user's reaction — 'too long', 'punchier hooks', 'never say leverage', 'more first-person on LinkedIn' — becomes a durable rule in the brand's voice KB, so every future draft and review honors it. 1 credit. Use it when feedback should STICK; use revise_content_draft when it is about one draft only. Pass draft_id when the reaction was to a specific draft so the rule is grounded in an example. The rule is applied immediately by default (the user owns the space); apply:false leaves it pending in the web Settings instead. Tell the user in one line what was learned.",
       inputSchema: {
-        space_id: z.string(),
+        space_id: z.string().describe("Content space id from list_content_spaces"),
         feedback: z.string().describe("The user's reaction, in their words."),
         draft_id: z.string().optional().describe("The draft it was about, if any."),
         apply: z.boolean().optional().describe("Default true. false → leave pending for the user to approve in Settings."),

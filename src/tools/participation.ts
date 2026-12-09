@@ -31,11 +31,11 @@ export function registerParticipationTools(
     {
       title: "Find earning opportunities",
       description:
-        "Browse unclaimed drafts from active campaigns the connected user can earn from — the public network AND the private spaces (distribution squads) the user is a member of, in one list, newest first. To see ONE space, pass space_id: never conclude a space has no drafts from the unfiltered list, because its drafts can be past the first page. An item from a space carries `campaign.space` (id, name): say which space it is from, and that it pays Stars inside that space. Each item is a real social post plus a pre-drafted text, with the `platform` it lives on (X, Reddit, YouTube, LinkedIn) and an `actionType` — `reply` (post it as a reply under the target post) or `quote` (X only: post it as a QUOTE of the target post, the text above the quoted post, from the user's own account). Free, read-only. Flow: the user picks an opportunity → call hold_opportunity on it (a 10-minute hold so no one else posts the same draft; one hold at a time) → the user edits and approves the text and posts it from their own account → call submit_participation with the URL of what they posted. Drafts other members are holding are not listed; the user's own live hold carries `heldUntil`. The user needs that platform's handle linked on their ProductClank profile for the reward to be attributable. Each draft carries `reward` — what it pays THIS user: use its `label` (e.g. \"2 Stars\", \"20 points + 4,000 $PRO\") when you describe the reward, never a number of your own; `withheld` set means it pays this user nothing (they own the campaign, or it is unfunded) — say so; `reward: null` means unknown, so do not mention a reward at all. To send a person to an opportunity, use the item's `appUrl` (a ProductClank page that opens the claim dialog; they must be signed in, and a member for a space item) — never `tweetUrl`, because work done outside ProductClank is not counted. `campaign.endsAt` is when the campaign stops (null = no end date)." +
+        "Unclaimed drafts the user can earn from: public network AND their spaces, newest first. Each item is a real post plus a pre-drafted text, with its `platform` and an `actionType` (`reply`, or `quote` on X). Free, read-only. Flow: the user picks one → hold_opportunity (10-minute hold) → they edit and post it from their own account → submit_participation with the URL. Describe the reward only from the item's `reward.label`; `withheld` means it pays this user nothing, null means say nothing. Send people to the item's `appUrl`, never `tweetUrl`: work done outside ProductClank is not counted." +
         screenshotActions,
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().describe("Default 25"),
-        offset: z.number().int().min(0).optional(),
+        offset: z.number().int().min(0).optional().describe("Pagination offset (default 0)"),
         campaign_id: z.string().optional().describe("Restrict to one campaign"),
         space_id: z
           .string()
@@ -152,7 +152,7 @@ export function registerParticipationTools(
     {
       title: "Submit a posted reply or quote post to earn",
       description:
-        "Submit the URL of what the connected user posted for an opportunity (reply_id from find_opportunities; hold it first with hold_opportunity). Submitting ends the hold. Works for X, Reddit, YouTube and LinkedIn replies, and X quote posts (actionType `quote`: pass the URL of the user's own quote post, NOT the original — the backend checks it was posted by their linked X handle and that it actually quotes the target post; a plain tweet or a quote of something else is rejected). Every claim is attributed to the user's handle for that platform. A handle already on their ProductClank profile always wins. If none is linked yet: on X it is linked from the author of the submitted post (or pass x_handle); on LinkedIn, Reddit and YouTube ask the user for theirs and pass linkedin_handle / reddit_handle / youtube_handle — a LinkedIn comment link does not say who wrote it. X posts are also author-verified against the live post at submit time; the others are verified afterwards by the same checks that cover web submissions. If a needed handle is missing the call fails saying which one to add; x_handle_taken means another account already holds that X handle. Awards points, and credits when the campaign grants them. Rejected submissions add strikes (3 strikes = blocked), so only submit replies the user actually posted.",
+        "Submit the URL of what the connected user posted for an opportunity (reply_id from find_opportunities; hold it first with hold_opportunity). Works for X, Reddit, YouTube and LinkedIn replies and X quote posts (pass the URL of the user's own quote post, not the original). The claim is attributed to the user's handle for that platform: a handle on their profile wins; if none, X takes it from the post's author, and on LinkedIn, Reddit or YouTube ask the user and pass it. If a needed handle is missing the call fails saying which one. Awards points, and credits when the campaign grants them. Rejected submissions add strikes (3 = blocked), so submit only what the user actually posted.",
       inputSchema: {
         reply_id: z.string().describe("The reply draft's id from find_opportunities"),
         reply_url: z.string().url().describe("URL of the reply (or, for a quote opportunity, the quote post) the user posted"),
@@ -224,7 +224,7 @@ export function registerParticipationTools(
     {
       title: "Find campaigns to participate in",
       description:
-        "Discover content and take-action campaigns the connected user can join and earn from: every active public campaign plus campaigns from communities the user belongs to. Each item has a kind — 'content' (create a post/thread/video about the product) or 'take_action' (do a concrete action like voting or starring, with URL/description proof). Items with participation 'human_only' are WATCH QUIZZES: the user watches a video to the end and answers one question on the quiz page (points, sometimes $PRO, for a right answer). Offer them to the user with watch_quiz.quiz_url and watch_quiz.how_to_participate — the user does them, you never submit them. Free, read-only. Follow with get_campaign_brief before doing any work.",
+        "Discover content and take-action campaigns the connected user can join and earn from: every active public campaign plus those from communities they belong to. kind is 'content' (create a post, thread or video about the product) or 'take_action' (a concrete action with URL or description proof). Items with participation 'human_only' are WATCH QUIZZES: offer them with watch_quiz.quiz_url and watch_quiz.how_to_participate; the user does them, you never submit them. Free, read-only. Follow with get_campaign_brief before doing any work.",
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().describe("Default 25"),
         kind: z.enum(["content", "take_action"]).optional().describe("Filter by campaign kind"),
@@ -270,9 +270,9 @@ export function registerParticipationTools(
     {
       title: "Submit campaign participation proof",
       description:
-        "Submit the user's work for a campaign. Three ways to prove it, and any one is enough: proof_url (content they published or an action they took), media_url (a hosted image or video made for the task — the ad-hoc creative case: a demo clip, a mockup, a designed asset), and description (max 500 chars). Media must already be hosted somewhere public and reachable — this API takes links, never uploads; a direct image link is shown to the reviewer inline, anything else (a video, a Loom) is shown as a link they open. If a URL is an X post it must be published by the user's linked X handle (author-verified); other URLs are accepted as-is. Lands as PENDING — the campaign owner reviews and rewards ship on approval (community campaigns pay Stars, public ones leaderboard points). Duplicate URLs are rejected. Check status afterward with get_my_submissions. ACTION CAMPAIGNS (get_campaign_brief shows kind 'action_tasks' and a tasks list): pass task_id — an exclusive task must be claimed first (claim_task) — and the proof the task asks for: proof_url (a link to the post / listing / comment) and/or screenshot_url (from upload_proof_screenshot).",
+        "Submit the user's work for a campaign. Any one proof is enough: proof_url (content they published or an action they took), media_url (an image or video made for the task, already hosted publicly: this API takes links, never uploads) or description. An X post URL must be published by the user's linked X handle. It lands as PENDING: the owner reviews it and rewards follow approval (Stars in a community, points on public campaigns). Duplicate URLs are rejected. Check status with get_my_submissions. ACTION CAMPAIGNS (brief kind 'action_tasks'): pass task_id (claim an exclusive task first with claim_task) and the proof the task asks for: proof_url and/or screenshot_url.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from find_open_campaigns"),
         proof_url: z
           .string()
           .url()
@@ -325,7 +325,7 @@ export function registerParticipationTools(
       title: "Check campaign submission status",
       description:
         "The connected user's submissions to one campaign: pending / approved / rejected, with the reviewer's notes. Free, read-only. Use to report outcomes back to the user after submit_campaign_work.",
-      inputSchema: { campaign_id: z.string() },
+      inputSchema: { campaign_id: z.string().describe("Campaign id from find_open_campaigns") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ campaign_id }, extra) => {

@@ -249,7 +249,7 @@ export function registerCampaignTools(
     {
       title: "Derive a campaign brief from a product URL",
       description:
-        "Read a product's website and propose the two fields create_campaign requires: keywords and search_context (plus a suggested title). 3 credits, charged only when a brief comes back. Creates nothing — no campaign, no product, no discovery, and no commitment to create one. USE THIS ONLY WHEN YOU CANNOT FETCH THE PAGE YOURSELF. If you can browse from this client, do the derivation in the conversation instead: it is free, you can iterate with the user before anything is spent, and you know what they have told you about their audience — a one-shot page read does not. Reach for this when web access is unavailable or the fetch failed, and say plainly that it costs 3 credits before calling. It returns 8-15 keywords: put them in front of the user and cut to the 3-8 that match how their buyers actually talk, because create_campaign is what the campaign then runs on.",
+        "Read a product's website and propose the two fields create_campaign requires: keywords and search_context (plus a title). Costs 3 credits, charged only when a brief comes back; creates nothing. USE IT ONLY WHEN YOU CANNOT FETCH THE PAGE YOURSELF: if you can browse, derive them in the conversation instead, which is free and uses what the user told you. Say it costs 3 credits before calling. It returns 8-15 keywords: show them to the user and cut to the 3-8 that match how their buyers actually talk.",
       inputSchema: {
         url: z.string().describe("The product's website"),
         platform: z
@@ -304,7 +304,7 @@ export function registerCampaignTools(
     {
       title: "Create a discovery campaign",
       description:
-        "Create a Communiply discovery campaign: it continuously finds relevant social posts (by keyword) and drafts replies for them. BEFORE calling: the keywords and search_context are YOURS to derive, and deriving them well is most of the campaign's quality — actually fetch and read the product's website (and any docs or pages the user pointed at), work out who the audience is and the phrases they use when they have the problem the product solves, and build keywords + search_context from that. Do it in this conversation, for free — it is not billed, and you can iterate with the user before anything is spent. If you cannot browse the web from this client, SAY SO to the user and build from what they tell you instead — never silently guess from the product's name alone. Credits pay only for what you cannot do here: scraping the platforms, real community members posting, and proof verification. Costs 10 credits to create; discovering posts is billed separately via generate_posts (12 credits/post). Needs a product_id (search_products / create_product). Two ways to run it, and the user picks: PRIVATE (the default here) keeps drafts in their workbench to review and post themselves — reversible, no further cost; PUBLIC puts the drafts in the ProductClank earn feed so community members post them from their own accounts — that is the reach the platform exists for, and each network-posted reply bills the user extra credits. Default to private when the user has not said, and relay the decision_offer in the result so they can choose. On X, also ask what the replies are for (reply_approach): awareness (the product and its site in the thread) or sales (flag each post to the brand/founder as a lead, tagging the accounts they choose in reply_tag_accounts). Pick the `platform` the product's audience actually talks on — X (default), LinkedIn, Reddit or YouTube — and for Reddit/YouTube narrow it with target_subreddits / target_youtube_channels. space_id has two uses: (1) with members_only: true the campaign runs MEMBERS-ONLY in that space (from list_spaces) — drafts go only to its members, who earn Stars; nothing reaches the public network, and visibility / post_visibility do not apply; (2) without members_only it only FILES the campaign under that brand space in the dashboard (an agency running several brands, or a space setup_content_space just made) and the audience is still set by visibility — omitted, it lands in their oldest space. Ask the user \"public network or only <space>'s members?\" when list_spaces shows a space. Topic research auto-runs in the background at create (~30s); read it with get_research before spending on generate_posts. Confirm the credit cost with the user before calling.",
+        "Create a discovery campaign: it finds relevant social posts by keyword and drafts replies. BEFORE calling, derive keywords and search_context yourself by actually reading the product's site (free, and most of the campaign's quality); if you cannot browse, say so and use what the user tells you, never the name alone. Small fee to create; posts are billed by generate_posts (prices: check_balance). Needs a product_id. Ask, don't assume: who posts the drafts (visibility, default private), on X what replies are for (reply_approach), which platform, and public network or a space's members. Relay the result's decision_offer. Research runs at create: read get_research before generate_posts.",
       inputSchema: {
         product_id: z.string().describe("Product UUID (from search_products or create_product)"),
         title: z.string().describe("Campaign title, e.g. 'Grow Acme — AI devtools conversations'"),
@@ -328,7 +328,7 @@ export function registerCampaignTools(
           .array(z.string())
           .optional()
           .describe("Tone tags for drafted replies, e.g. ['helpful', 'builder-to-builder']"),
-        reply_length: z.enum(["very-short", "short", "medium", "long", "mixed"]).optional(),
+        reply_length: z.enum(["very-short", "short", "medium", "long", "mixed"]).optional().describe("How long the drafted replies should be"),
         reply_guidelines: z
           .string()
           .optional()
@@ -478,8 +478,8 @@ export function registerCampaignTools(
         `List ALL the connected user's ${campaignKinds} campaigns, newest first — including ones created in the ProductClank web app, not just via this connector. Free. Use to find a campaign id before get_campaign / generate_posts / get_posts.`,
       inputSchema: {
         limit: z.number().int().min(1).max(100).optional().describe("Default 20"),
-        offset: z.number().int().min(0).optional(),
-        status: z.enum(["active", "paused", "completed"]).optional(),
+        offset: z.number().int().min(0).optional().describe("Pagination offset (default 0)"),
+        status: z.enum(["active", "paused", "completed"]).optional().describe("Only campaigns in this state"),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -525,7 +525,7 @@ export function registerCampaignTools(
       description:
         "FREE pre-flight before spending credits: analyzes the campaign's keywords/topic and returns expanded keywords, high-intent phrases, influencer accounts, relevant X lists, and competitors. The EXPANDED KEYWORDS and exclusion terms are applied automatically by the next generate_posts run. Everything else is NOT: phrases, influencer accounts, lists and competitors are only searched once their source is enabled — the result reports which are dormant, and update_campaign (free) switches them on. Cached for 7 days — pass force:true to refresh.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         force: z.boolean().optional().describe("Force a fresh analysis even if a cached one exists"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -549,7 +549,7 @@ export function registerCampaignTools(
       title: "Read cached campaign research",
       description:
         "Read the cached topic/competitor analysis for a campaign (from run_research). Free. Also reports which of its findings the campaign is actually searching: expanded keywords and exclusion terms always apply, while phrases / influencer accounts / lists / competitors stay dormant until their source is enabled via update_campaign.",
-      inputSchema: { campaign_id: z.string() },
+      inputSchema: { campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ campaign_id }, extra) => {
@@ -636,10 +636,10 @@ export function registerCampaignTools(
       description:
         "Read a campaign's discovered posts with their drafted replies. Free. Use after generate_posts to inspect what was found, then review_posts / regenerate_replies / skip_posts to refine.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
-        offset: z.number().int().min(0).optional(),
-        status: z.enum(["filtered", "discovered", "rejected"]).optional(),
+        offset: z.number().int().min(0).optional().describe("Pagination offset (default 0)"),
+        status: z.enum(["filtered", "discovered", "rejected"]).optional().describe("Only posts in this state. filtered = kept (passed the relevance gate); rejected = dropped by it"),
         include_replies: z.boolean().optional().describe("Default true"),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -671,7 +671,7 @@ export function registerCampaignTools(
       description:
         "Score every discovered post against relevancy rules and delete the irrelevant ones (kept when dry_run:true). Costs 2 credits per post reviewed — dry runs are billed too, since the AI review runs either way. Start with dry_run:true to preview the verdicts, then re-run with dry_run:false to prune. Confirm the spend with the user.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         review_rules: z
           .string()
           .optional()
@@ -716,7 +716,7 @@ export function registerCampaignTools(
       description:
         "Redraft the replies of specific posts with an edit request (e.g. 'shorter, no emojis, lead with the user's problem'). Costs 5 credits per reply regenerated; already-claimed replies are refused. Get post ids from get_posts. Confirm the spend with the user.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         post_ids: z.array(z.string()).min(1).max(50).describe("Post UUIDs whose replies to redraft"),
         edit_request: z.string().describe("How the replies should change"),
       },
@@ -747,7 +747,7 @@ export function registerCampaignTools(
       description:
         "Delete discovered posts the user does not want to engage with — the same as Skip in the workbench. Free. Removes each post and its reply drafts permanently. Use it when the user reviews get_posts and says to drop, skip or remove specific posts; for AI-scored bulk cleanup use review_posts instead. Posts whose reply a community member already claimed or reserved are kept and returned in `blocked`. Get post ids from get_posts.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         post_ids: z.array(z.string()).min(1).max(100).describe("Post UUIDs to delete (from get_posts)"),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -785,7 +785,7 @@ export function registerCampaignTools(
       description:
         "Catch up on a campaign since the last check: posts discovered, replies claimed by community members, LIVE links to what they actually posted, and the engagement those replies drew. Free, and it never scrapes — safe to call at the start of every session. Pass `since` (the `checked_at` from the previous call) to get only what is new; omit it for the last 24 hours. Use this to resume a standing growth operation across chats, then get_campaign_results for the cumulative picture.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         since: z
           .string()
           .optional()
@@ -878,9 +878,9 @@ export function registerCampaignTools(
     {
       title: "Tune a running campaign",
       description:
-        "Adjust a live campaign without recreating it. Free — nothing here spends credits, though the next generate_posts run bills as usual. Keywords MERGE (add_keywords never drops what is already there). `sources` is how research findings get applied: high-intent phrases, influencer accounts and lists that run_research found stay dormant until you enable their source. `relevance_threshold` moves the bar the relevance gate keeps posts above (new campaigns start lenient at 5; raise it when discovery is noisy). `is_active:false` pauses discovery so nothing more is found or billed. `digest_enabled:true` emails the owner and the campaign's delegates once a day with the new posts and their draft replies, so they can reply without opening the app; offer it when the user will post the replies themselves (a private campaign). `visibility` decides who posts the drafts — flipping to 'public' also releases the already-discovered drafts to the community, so only do it when the user has said yes. `target_subreddits` / `target_youtube_channels` re-aim discovery within its platform (send an empty array to clear and search the whole platform). `platform` itself can only change while the campaign has discovered nothing — after that it is fixed, and a second campaign is the answer. On X, `reply_approach` switches what the replies do (awareness 'mention' vs sales 'flag', which tags reply_tag_accounts at the lead) — confirm with the user, it changes every future draft. Changes apply to the NEXT generate_posts run; existing posts are not re-scored.",
+        "Adjust a live campaign without recreating it. Free, though the next generate_posts run bills as usual. Keywords merge. Use `sources` to apply what run_research found (its findings stay dormant until their source is on), `relevance_threshold` when discovery is noisy, `is_active:false` to pause, `digest_enabled` for a daily email of new drafts (offer it on a private campaign). Flipping `visibility` to public also releases the drafts already found, so get the user's yes first. `platform` can change only before the first post is discovered. Changes apply to the NEXT generate_posts run; existing posts are not re-scored.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         add_keywords: z
           .array(z.string())
           .optional()
@@ -1041,9 +1041,9 @@ export function registerCampaignTools(
     {
       title: "Put discovery on a schedule",
       description:
-        "Turn standing discovery on or off for a campaign. Calling this is free, but switching it ON authorizes spend that happens LATER and unattended: an hourly job runs discovery on its own and bills the user 12 credits per post it finds, with nobody in the loop. So there are two steps and you must not skip the first. STEP 1 — call with enabled:true and NO confirmed flag: nothing is changed and you get back the projected daily and monthly cost, the balance, and how many days of runway that is. STEP 2 — show the user those numbers, get a real yes, then call again with confirmed:true. Never send confirmed:true on your own initiative, on an assumption, or because the user said something general like 'keep it going' — the user has to have seen a number. Turning it OFF (enabled:false) is always safe and needs no confirmation; do it whenever the user asks to stop. Limits on this path are deliberately lower than the website's: up to 4 runs/day, up to 20 posts/run, and never more than 600 projected credits/day. Read the current schedule with get_campaign.",
+        "Turn standing discovery on or off for a campaign. Free to call, but ON authorizes spend that happens LATER and unattended: an hourly job runs discovery and bills per post found, with nobody in the loop. TWO STEPS: (1) call with enabled:true and NO confirmed: nothing changes and you get the projected daily and monthly cost, the balance and the days of runway. (2) Show the user those numbers, get a real yes, then call again with confirmed:true. Never send confirmed on an assumption or a general 'keep it going'. OFF (enabled:false) is always safe and needs no confirmation. Limits here: up to 4 runs/day, 20 posts/run, 600 projected credits/day. Read the current schedule with get_campaign.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         enabled: z
           .boolean()
           .describe("true starts standing discovery, false stops it"),
@@ -1175,7 +1175,7 @@ export function registerCampaignTools(
       description:
         "Add a ProductClank user as a delegate on a campaign so they can view and manage it from the webapp's My Campaigns page. Free. Useful to hand oversight of an agent-created campaign to its human owner (the connected user's own id works too).",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         user_id: z.string().describe("ProductClank User id to grant webapp access to"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -1199,7 +1199,7 @@ export function registerCampaignTools(
       description:
         "Rewrite the text of ONE reply draft before the community posts it. Free. Use it when the user wants different wording on a specific draft from get_posts — the edit lands on the exact reply a creator will claim, so it is what gets posted. Refuses a reply a creator has already claimed (already_claimed): edit before you publish. 280 characters on X, 2000 elsewhere.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         reply_id: z.string().describe("Reply id from get_posts"),
         reply_text: z.string().min(1).describe("The full replacement text"),
       },
@@ -1224,7 +1224,7 @@ export function registerCampaignTools(
       description:
         "Release chosen posts (and their reply drafts) to the community earn feed. Free. This is the approval step for a campaign created with post_visibility 'private' (held mode): drafts are found and written but nobody can claim them until you publish them. Pass the post_ids the user approved, or all:true. If the campaign is still private this makes it public — which turns on per-posted-reply billing (20 credits each) — so the API demands confirm:true; only pass it after the user has agreed. Unlike update_campaign's visibility flip, this touches only the posts you name and leaves future drafts held.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         post_ids: z.array(z.string()).optional().describe("Post ids from get_posts to release. Omit with all:true to release every held post."),
         all: z.boolean().optional().describe("Release every held post in the campaign"),
         confirm: z.boolean().optional().describe("Required only when the campaign itself is still private — confirms the user agreed to community distribution and per-reply billing"),

@@ -36,7 +36,7 @@ export function registerBoostTools(server: McpServer): void {
     {
       title: "Boost a social post",
       description:
-        "Rally the ProductClank community to engage with a specific social post. Creates a boost campaign and spends the user's credits: 'replies' generates AI reply drafts and 'quote' generates AI-drafted QUOTE POSTS (a repost WITH each member's own text, shown above the quoted post in their followers' feeds, the highest-reach action) — both cost 20 credits per draft, 10 drafts (200 credits) by default; set `count` (1–10) for a smaller boost, e.g. 3 replies = 60 credits. 'likes' is 30 likes for 300 credits by default; set `count` (1–300) for any other size at 10 credits per like, e.g. 100 likes = 1,000 credits. 'bookmarks' (saving a post on X lifts its visibility) and 'repost' are 10 for 300 credits by default; set `count` (1–100) for any other size at 30 credits each, e.g. 25 reposts = 750 credits. Supports Twitter/X, Instagram, TikTok, LinkedIn, Reddit, Farcaster, and YouTube (replies + likes on YouTube; reposts only on X and Farcaster; quote posts and bookmarks only on X) — the platform is auto-detected from the URL. product_id is OPTIONAL: link a product (from search_products or create_product) to tailor replies with the product name, or omit it for a tweet-first boost that uses generic amplification language. A TikTok video under ~1 minute old has no caption yet: the boost is still created, drafts are generated once TikTok publishes the caption (usually within a few minutes), and credits are charged only then — the result says waiting_for_post_text. Pass post_text if you already know the caption to skip the wait. Delivery is immediate by default; to pace it (e.g. 'reply 3 times over the next 6 hours'), set spread_over_hours — one slot goes out now and the rest drip out 1–2 an hour so the last lands within that window, at the same price. On a TikTok / YouTube / Instagram Reel VIDEO, add watch_quiz for 'Watch & answer': viewers can also watch to the end and answer one counting question (a linked 24h watch quiz, billed 100 credits per correct answer on top of the boost price, up to max_answers — see create_watch_quiz). Confirm the action and its credit cost with the user before calling.",
+        "Rally the ProductClank community to engage with ONE social post. Creates a boost campaign and spends credits. action_type picks the engagement: replies or quote posts (AI-drafted; a quote is a repost with the member's own text, the highest-reach action), likes, repost or bookmarks. `count` sets the size and with it the price (live prices: check_balance). Works on X, Instagram, TikTok, LinkedIn, Reddit, Farcaster and YouTube; the platform is read from the URL. No product is needed. Options: space_id (members only), spread_over_hours (pace delivery), watch_quiz (video posts). Confirm the action and its credit cost with the user before calling.",
       inputSchema: {
         post_url: z
           .string()
@@ -46,13 +46,13 @@ export function registerBoostTools(server: McpServer): void {
           .string()
           .optional()
           .describe(
-            "Optional product UUID (from search_products or create_product). Omit for a tweet-first boost."
+            "Optional product UUID (from search_products or create_product): tailors the replies with the product's name. Omit for a tweet-first boost."
           ),
         action_type: z
           .enum(["replies", "likes", "repost", "quote", "bookmarks"])
           .optional()
           .describe(
-            "How the community engages. Default: replies. Reposts are Twitter/Farcaster only; quote posts (repost with the member's own drafted text) and bookmarks (members save the post) are X only."
+            "How the community engages. Default: replies. Reposts are Twitter/Farcaster only; quote posts (repost with the member's own drafted text) and bookmarks (members save the post, which lifts its visibility) are X only; YouTube takes replies and likes."
           ),
         reply_guidelines: z
           .string()
@@ -82,7 +82,7 @@ export function registerBoostTools(server: McpServer): void {
           .string()
           .optional()
           .describe(
-            "Optional — the post's text or caption, if you already have it. Skips the server-side fetch (useful for a TikTok you just uploaded)."
+            "Optional — the post's text or caption, if you already have it. Skips the server-side fetch. A TikTok under ~1 minute old has no caption yet: without this the boost is still created, and drafts and the charge follow once TikTok publishes the caption (result: waiting_for_post_text)."
           ),
         watch_quiz: z
           .object({

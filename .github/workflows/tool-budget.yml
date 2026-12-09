@@ -1,0 +1,19 @@
+name: tool-budget
+
+# Fails when a tool description grows past the cap, an input has no
+# description, or a tool has no annotations (scripts/check-tools.ts).
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - name: Check the tool list budget
+        run: npm run check:tools

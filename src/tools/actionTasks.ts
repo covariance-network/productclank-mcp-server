@@ -66,18 +66,18 @@ An action campaign is a list of tasks. Each task is ONE action in ONE place, don
 const taskSchema = z.object({
   destination_name: z.string().min(1).max(200).describe('Where, e.g. "FraCMO Slack"'),
   destination_url: z.string().url().optional().describe("Invite, channel or listing URL — identifies the place for the one-task-per-place rule"),
-  destination_kind: z.enum(["community", "newsletter", "directory", "review_site", "social", "repo", "other"]).optional(),
+  destination_kind: z.enum(["community", "newsletter", "directory", "review_site", "social", "repo", "other"]).optional().describe("What kind of place the task happens in"),
   title: z.string().min(1).max(200).describe('The action, e.g. "Post in #intros"'),
   instructions: z.string().max(4000).optional().describe("Where exactly, when, the place's rules"),
   draft_text: z.string().max(4000).optional().describe("A starting draft written for that place. Members rewrite it."),
   requires_membership: z.boolean().optional().describe("Default true"),
-  extra_requirements: z.string().max(1000).optional(),
-  proof_type: z.enum(["link", "screenshot", "either"]).optional(),
+  extra_requirements: z.string().max(1000).optional().describe("Extra conditions the claimer must meet, beyond already being a member of the place"),
+  proof_type: z.enum(["link", "screenshot", "either"]).optional().describe("How the work is proved: link where the post has a URL, screenshot for closed groups, either when unsure"),
   reward_kind: z.enum(["points", "usdc"]).optional().describe("Default points"),
   reward_amount: z.number().positive().describe("Points, or dollars for usdc — an amount, never a percent"),
   mode: z.enum(["exclusive", "open"]).optional().describe("Default exclusive. open ONLY for reviews / stars / sign-ups"),
   max_completions: z.number().int().min(1).max(500).optional().describe("open tasks only"),
-  claim_ttl_hours: z.number().int().min(1).max(168).optional(),
+  claim_ttl_hours: z.number().int().min(1).max(168).optional().describe("Hours a claimer may hold this task before it reopens (overrides the campaign default)"),
   scout_fee_pct: z
     .number()
     .int()
@@ -113,14 +113,14 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Create an action campaign (tasks: one action in one place)",
       description:
-        `A list of concrete tasks, each ONE action in ONE place done by a community member from their own account: "post our launch in the FraCMO Slack #intros", "list us on this directory", "submit us to this newsletter". Use it when the user's buyers gather in specific communities, newsletters or directories, and a member posting there beats an ad. NOT for several people replying to, quoting or reposting ONE social post — that is boost_post (it takes space_id too); here every task needs its own place. Read ${ACTION_GUIDE_URI} first and plan the list WITH the user. TWO STEPS: (1) call without confirmed — a FREE dry run: every task is checked (duplicate places, places in the 14-day cooldown, open tasks in communities), and you get the publish price (credits per task) and the cash deposit for usdc tasks. Show the user the list, the warnings and the price. (2) On a yes, call again with confirmed:true: the campaign is created HELD (tasks are drafts, nothing is live, nothing charged). Then: usdc tasks → give the user fund_url to deposit; then publish_action_tasks (charges credits per task). For places the user's network can't reach (invite-only directories, karma-gated subreddits), give those cash tasks a scout share so anyone can pass them on: after this call, use set_scout_terms (see the guide, section 7).`,
+        "A list of concrete tasks, each ONE action in ONE place done by a community member from their own account (\"post our launch in the FraCMO Slack #intros\"). Use it when buyers gather in specific communities, newsletters or directories. NOT for several people replying to, quoting or reposting ONE post: that is boost_post. Read productclank://guides/action-campaign first and plan the list WITH the user. TWO STEPS: (1) call without confirmed: a FREE dry run that checks every task and returns the price and any cash deposit. (2) After the user's yes, confirmed:true creates it HELD (nothing live, nothing charged). Then: usdc tasks need the fund_url deposit; publish_action_tasks charges per task.",
       inputSchema: {
-        title: z.string().min(1).max(120),
+        title: z.string().min(1).max(120).describe("Campaign title shown to members"),
         brief: z.string().max(4000).optional().describe("What the campaign is for, shown to participants"),
         product_id: z.string().optional().describe("From search_products / create_product"),
         space_id: z.string().optional().describe("Run inside one of the user's spaces (id from list_spaces; members only, Stars). Omit for the public network."),
         target_url: z.string().url().optional().describe("Where each task's tracked link sends people (the product / a landing page). Default: the product's website."),
-        tasks: z.array(taskSchema).min(1).max(50),
+        tasks: z.array(taskSchema).min(1).max(50).describe("The tasks: one action in one place each"),
         claim_ttl_hours: z.number().int().min(1).max(168).optional().describe("Default hold for exclusive tasks (24)"),
         duration_days: z.number().int().min(1).max(90).optional().describe("Default 30"),
         confirmed: z.boolean().optional().describe("Leave unset for the free dry run. true ONLY after the user agreed to the list and the price."),
@@ -165,7 +165,7 @@ export function registerActionTaskTools(server: McpServer): void {
       description:
         "Draft tasks → open: members can now see, claim and do them. Charges credits PER TASK opened (see the dry run's pricing; confirm with the user first). A cash campaign must be funded first (the error returns fund_url). Tasks whose place is in the 14-day cooldown stay draft, are listed in `blocked`, and cost nothing. Omit task_ids to publish every draft.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
         task_ids: z.array(z.string()).optional().describe("Publish only these"),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -189,10 +189,10 @@ export function registerActionTaskTools(server: McpServer): void {
       description:
         "Free (tasks are charged when published). add: new tasks (they start as drafts — publish them). edit: [{task_id, …fields}] — the place, reward, cap and mode are locked while someone holds the task or after an approval. close: task ids; a held task can't be closed until the hold ends. A funded cash pool never changes, so cash tasks can be added or re-priced only before funding; the new deposit is returned.",
       inputSchema: {
-        campaign_id: z.string(),
-        add: z.array(taskSchema).optional(),
-        edit: z.array(taskSchema.partial().extend({ task_id: z.string() })).optional(),
-        close: z.array(z.string()).optional(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
+        add: z.array(taskSchema).optional().describe("New tasks to add (created as drafts)"),
+        edit: z.array(taskSchema.partial().extend({ task_id: z.string().describe("Task id from the campaign's task list") })).optional().describe("Changes to existing tasks: task_id plus only the fields to change"),
+        close: z.array(z.string()).optional().describe("Task ids to close so nobody new can claim them"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -216,9 +216,9 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Let scouts help on action-campaign cash tasks",
       description:
-        "Owner, free. Sets a scout share on existing usdc tasks of the user's action campaign, so ANYONE can pass a task to someone who has the access (invite-only directory, karma-gated subreddit, closed group) and earn that share when it is done. Use it after create_action_campaign (confirmed), before or after publish_action_tasks, while nobody holds the task. The share is INSIDE the reward, not on top: a $40 task at 25% pays $30 to the doer and $10 to the scout; a doer who found the task alone gets 100%. The user's cost never changes. Suggest 25. payout_hold_days (default 7 with a scout fee): an approved payout waits that long and is paid only if the result is still live. Each proof on these tasks then gets an AI pre-review charged to the owner in credits — quote the price from check_balance (pricing.action_costs) before calling, and get a yes. Omit task_ids to apply to every draft/open usdc task. Tasks that are held or have an approval come back in `refused` (their terms are locked).",
+        "Owner, free. Sets a scout share on usdc tasks of the user's action campaign, so ANYONE can pass a task to someone with the access (invite-only directory, karma-gated subreddit, closed group) and earn the share when it is done. The share is INSIDE the reward, not on top: a $40 task at 25% pays $30 to the doer and $10 to the scout, so the user's cost never changes. Suggest 25. Each proof on these tasks then gets an AI pre-review charged in credits: quote its price from check_balance and get a yes first. Use it after create_action_campaign while nobody holds the task; held or approved tasks come back in `refused`.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
         task_ids: z
           .array(z.string())
           .min(1)
@@ -286,7 +286,7 @@ export function registerActionTaskTools(server: McpServer): void {
       title: "Action campaign results",
       description:
         "Free, read-only. Every task's state (draft / available / held / in_review / done / closed), who holds it, clicks and sign-ups through its tracked link, and every proof (pending first) with its submission_id — show proofs to the user, then review_submissions. Also the cash pool and whether it is funded. Scout-fee tasks add per proof: ai_review (a suggestion, never a decision), the scout who sent the doer, and payout (doer + scout share, on_hold_until, paid, or voided_reason when the result was taken down); and refund once the campaign ended (use choose_refund). Claims trickle in over days: check back later, don't poll.",
-      inputSchema: { campaign_id: z.string() },
+      inputSchema: { campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ campaign_id }, extra) => {
@@ -313,17 +313,18 @@ export function registerActionTaskTools(server: McpServer): void {
       description:
         "The owner's decision on proofs, free. approve PAYS the task's reward (points at once, or USDC from the funded pool via ProductClank's payout run) — show the user each proof (proof_url / screenshot_url, the member's profile_url) and get their decision first; never approve on your own judgment. reject reopens an exclusive task for others; that member can't redo it. Scout-fee tasks: the proof's ai_review is only a suggestion — show it with the proof; approve splits the reward between doer and scout and starts the payout hold (paid only if the result is still live when it ends). Up to 20 decisions per call, each applied on its own.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
         decisions: z
           .array(
             z.object({
-              submission_id: z.string(),
-              decision: z.enum(["approve", "reject"]),
+              submission_id: z.string().describe("submission_id of the proof, from get_action_campaign_results"),
+              decision: z.enum(["approve", "reject"]).describe("approve pays the task reward; reject reopens an exclusive task for others"),
               note: z.string().max(1000).optional().describe("Shown to the member; say why on a reject"),
             })
           )
           .min(1)
-          .max(20),
+          .max(20)
+          .describe("One entry per proof the user has decided on"),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
@@ -357,7 +358,7 @@ export function registerActionTaskTools(server: McpServer): void {
       description:
         "Hold an exclusive task for the user (default 24h) and get its draft, tracked link and proof rule. Pick tasks in places the user is ALREADY a member of — ask them. Membership tasks need attest_member:true (the USER confirms; never assume) and profile_url. If the user came through someone's scout link (a URL with ?task=…&s=…), pass that s value as scout_ref so the person who found them keeps their share — the response shows referred_by and the user's share. Then: help the user rewrite draft_text in their own voice and post it THEMSELVES; then submit_campaign_work with task_id. If they can't, release_task. Open tasks need no claim. Free.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
         task_id: z.string().describe("From get_campaign_brief's tasks"),
         attest_member: z.boolean().optional().describe("The USER confirmed they are already a member there"),
         profile_url: z.string().url().optional().describe("The user's profile in that place, or a public profile"),
@@ -390,7 +391,7 @@ export function registerActionTaskTools(server: McpServer): void {
     {
       title: "Release a held task",
       description: "Drop the user's hold so someone else can take the task. Not possible once their proof is in review. Free.",
-      inputSchema: { campaign_id: z.string(), task_id: z.string() },
+      inputSchema: { campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"), task_id: z.string().describe("Task id from the campaign's task list") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ campaign_id, task_id }, extra) => {
@@ -411,10 +412,10 @@ export function registerActionTaskTools(server: McpServer): void {
       description:
         "Store a screenshot the user gave you as proof (for tasks whose proof is a screenshot, e.g. a closed Slack). Returns screenshot_url → pass it to submit_campaign_work with task_id. PNG / JPG / WebP / GIF, 5 MB max; a blank image is refused. Free.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
         image_base64: z.string().min(1).describe("The image as base64 (a data: URL also works)"),
-        content_type: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]),
-        file_name: z.string().max(200).optional(),
+        content_type: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]).describe("MIME type of the screenshot"),
+        file_name: z.string().max(200).optional().describe("Original file name, if known"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -458,7 +459,7 @@ export function registerActionTaskTools(server: McpServer): void {
       title: "Get the user's scout link for one task",
       description:
         "Free, read-only. The user's personal scout link and the dollar split for one open task that pays a scout share (e.g. one you saw in get_campaign_brief). The person who opens it and completes the task earns the doer share; the user earns the scout share. The campaign owner can't scout their own task. Draft a message with the link for the USER to send.",
-      inputSchema: { campaign_id: z.string(), task_id: z.string() },
+      inputSchema: { campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"), task_id: z.string().describe("Task id from the campaign's task list") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ campaign_id, task_id }, extra) => {
@@ -499,7 +500,7 @@ export function registerActionTaskTools(server: McpServer): void {
       description:
         "Owner, free. Without choice: shows the unspent part of an ended action campaign's deposit (unpaid rewards + their 10% fee) — credits_preview, whether cash is possible (cash_eligible, $100+), and the deadline after which it becomes credits. With choice: credits (added now) or cash (ProductClank refunds to how they paid, minus transfer fees). ASK THE USER which one — never choose for them. Settled only once nothing is in review or on hold.",
       inputSchema: {
-        campaign_id: z.string(),
+        campaign_id: z.string().describe("Action campaign id (from create_action_campaign, or the listing the task came from)"),
         choice: z.enum(["credits", "cash"]).optional().describe("Leave unset to only look. Set ONLY with the user's answer."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

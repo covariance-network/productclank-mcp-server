@@ -30,7 +30,7 @@ export function registerSquadTools(server: McpServer): void {
     {
       title: "Create a space (a community squad)",
       description:
-        "Create a space owned by the user: a private home for their community (a WhatsApp/Telegram/Discord group, a founders' circle, an accelerator cohort) where members back each other's launches. Free. Returns an invite_url to share with the community; members join with it (join_space). Then any campaign tool run with this space_id (boost_post, create_campaign with members_only, create_content_campaign, create_action_campaign) is MEMBERS-ONLY: only members see it and they earn Stars. A space with 0 members cannot run a campaign yet, so the next step is always to share the invite link. Use it when the user leads a community, or wants a group that supports each other's launches. Do NOT use it just to run one campaign on the public network — omit space_id for that. Confirm the space name with the user first; a user can own up to 20 active spaces.",
+        "Create a space owned by the user: a private home for their community (a group chat, a founders' circle, an accelerator cohort) whose members back each other's launches. Free. Returns an invite_url; members join with it (join_space). Any campaign then run with this space_id is MEMBERS-ONLY and pays members Stars. A space with 0 members cannot run a campaign, so the next step is always to share the invite. Do NOT use it just to run one campaign on the public network (omit space_id for that). Confirm the name with the user first; up to 20 active spaces per user.",
       inputSchema: {
         name: z.string().min(1).max(100).describe("The space name members see when they join, e.g. the community's name"),
         description: z
@@ -72,7 +72,7 @@ export function registerSquadTools(server: McpServer): void {
     {
       title: "Find a squad to hire",
       description:
-        "The distribution squads a brand can hire. Free. The first is always the ProductClank network (squad_id \"productclank\"): SELF-SERVE, no approval, no squad fee — run any campaign on the public network and pay per action in credits; its `plays` name the tool for each goal. Then house squads run by ProductClank (by niche: AI tools, developer tools, crypto…) and approved community/agency squads, with their proven numbers (roster, delivered posts, measured views). Those are brokered: hire_squad sends a request the team approves (min budget and squad fee in brokered_hire_terms). Recommend the ProductClank network as the easy first try; suggest a house or community squad when the user wants a niche audience and has the budget.",
+        "The distribution squads a brand can hire. Free. First is always the ProductClank network (squad_id \"productclank\"): SELF-SERVE, no approval, no squad fee, pay per action in credits; its `plays` name the tool for each goal. Then house squads by niche and approved community or agency squads, with their proven numbers. Those are brokered: hire_squad sends a request the team approves (terms in brokered_hire_terms). Recommend the ProductClank network as the easy first try; suggest a house or community squad when the user wants a niche audience and has the budget.",
       inputSchema: {},
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
@@ -97,7 +97,7 @@ export function registerSquadTools(server: McpServer): void {
     {
       title: "Hire a squad",
       description:
-        "Hire a distribution squad. Free to call. squad_id \"productclank\" (the default) is the ProductClank network: SELF-SERVE — it books nothing and returns the plays to start now (boost_post, create_campaign, create_content_campaign, create_action_campaign), run WITHOUT space_id and billed per action; call check_balance for prices and state the cost before the paid call. Any other squad_id from find_squads is BROKERED: it sends a hire request to the ProductClank team, who review it and reply by email; nothing is charged until the brief is agreed. A brokered request needs brief, budget_usd (minimum $1,000; 100% goes to the squad as its reward pool) and squad_size (small = 5 creators, medium = 10, large = 20, custom = 21+ with custom_creators), and confirmed: true. Call it first WITHOUT confirmed to get the summary, show it to the user, and send it only after they say yes.",
+        "Hire a distribution squad. Free to call. squad_id \"productclank\" (the default) is SELF-SERVE: it books nothing and returns the plays to start now, run WITHOUT space_id and billed per action (prices: check_balance). Any other squad_id from find_squads is BROKERED: it sends a hire request the ProductClank team reviews and answers by email; nothing is charged until the brief is agreed. A brokered request needs brief, budget_usd, squad_size and confirmed:true. Call it first WITHOUT confirmed to get the summary, show the user, and send only after their yes.",
       inputSchema: {
         squad_id: z
           .string()
@@ -109,8 +109,8 @@ export function registerSquadTools(server: McpServer): void {
         custom_creators: z.number().int().min(21).max(1000).optional().describe("Brokered, squad_size custom only: how many creators"),
         product_url: z.string().optional().describe("Brokered: the product's website"),
         timeline: z.string().max(200).optional().describe("Brokered: launch date or timing, e.g. \"launch on Dec 10\""),
-        company_name: z.string().max(200).optional(),
-        contact_name: z.string().max(200).optional(),
+        company_name: z.string().max(200).optional().describe("The brand or company hiring the squad"),
+        contact_name: z.string().max(200).optional().describe("Who the team should reply to"),
         email: z.string().optional().describe("Brokered: where the team replies. Default: the account email"),
         confirmed: z
           .boolean()
