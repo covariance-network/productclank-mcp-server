@@ -146,6 +146,9 @@ export function registerBoostTools(server: McpServer): void {
           credits_remaining: result.credits.credits_remaining,
           is_reboost: result.campaign.is_reboost,
           reach: result.campaign.space_id ? "space members only" : "public network",
+          // Name the space it lives in: a public boost is in the ProductClank
+          // network space, so "no space_id" must not read as "no space".
+          space: describeBoostSpace(result.campaign),
           ...(result.capped_to_members && { capped_to_members: result.capped_to_members }),
           ...(result.delivery?.mode === "paced" && { delivery: result.delivery }),
           ...(result.watch_quiz && { watch_quiz: result.watch_quiz }),
@@ -162,4 +165,19 @@ export function registerBoostTools(server: McpServer): void {
       }
     }
   );
+}
+
+/** One line for the agent: which space the boost lives in, and who can take it. */
+function describeBoostSpace(campaign: {
+  space_id?: string | null;
+  space?: { id: string; name: string | null; members_only: boolean } | null;
+}): string {
+  const space = campaign.space;
+  if (space && space.members_only) {
+    return `${space.name ?? space.id}: members only`;
+  }
+  if (!space && campaign.space_id) {
+    return `${campaign.space_id}: members only`;
+  }
+  return `${space?.name ?? "ProductClank network"}: the public network, open to every ProductClank member`;
 }

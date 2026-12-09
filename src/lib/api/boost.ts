@@ -35,7 +35,11 @@ export interface BoostResult {
     is_reboost: boolean;
     /** "community" = members-only in space_id; "public" = the network. */
     reach?: "community" | "public";
+    /** The members-only space the caller asked for; null = the public network. */
     space_id?: string | null;
+    /** Where the campaign is stored. A public boost lives in the ProductClank
+     * network space (members_only false). Null while house writes are off. */
+    space?: { id: string; name: string | null; members_only: boolean } | null;
     url: string;
     admin_url: string;
   };
