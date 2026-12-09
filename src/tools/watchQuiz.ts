@@ -9,6 +9,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as api from "../lib/api/index.js";
+import { scaleHint } from "./scaleHint.js";
 import { getUserId, textResult, errorResult, toolError, NOT_AUTHED, type ToolExtra } from "./_shared.js";
 
 /** The quiz fields shared with boost_post's `watch_quiz`. */
@@ -134,6 +135,7 @@ export function registerWatchQuizTools(server: McpServer): void {
           results: r.results,
           questions: r.questions,
           credits_billed: r.credits.credits_billed,
+          ...(await scaleHint(userId, "watch_quiz")),
         });
       } catch (error) {
         return toolError(error, "Could not load the quiz results");

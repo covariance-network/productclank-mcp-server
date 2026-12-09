@@ -13,6 +13,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as api from "../lib/api/index.js";
+import { scaleHint } from "./scaleHint.js";
 import {
   getUserId,
   textResult,
@@ -324,6 +325,7 @@ export function registerContentTools(server: McpServer): void {
               }
             : {}),
           user_note: note,
+          ...(await scaleHint(userId, "content_campaign")),
           reading_guide:
             "Use `state`, not `raw_status` — a campaign past its end date reads 'ended' even while raw_status still says 'active'. `post_url` is the live content a participant published; open it to judge quality. Winner selection happens in the web app.",
         });

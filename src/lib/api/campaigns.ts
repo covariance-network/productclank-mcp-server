@@ -202,10 +202,12 @@ export function getPosts(params: {
 export function generatePosts(params: {
   callerUserId: string;
   campaignId: string;
+  /** Cap on posts found and billed this run; the API only ever lowers the run. */
+  maxPosts?: number;
 }): Promise<Record<string, unknown>> {
   return request(params.callerUserId, `/agents/campaigns/${params.campaignId}/generate-posts`, {
     method: "POST",
-    body: JSON.stringify({}),
+    body: JSON.stringify(params.maxPosts ? { max_posts: params.maxPosts } : {}),
   });
 }
 
@@ -424,6 +426,12 @@ export interface CampaignResults {
   success: boolean;
   campaign: Record<string, unknown>;
   funnel: Record<string, number>;
+  /** Slots split by what members were asked to do (reply, like, repost, …). */
+  by_action?: Record<
+    string,
+    { slots: number; done: number; open: number; with_link: number | null; completion_rate: number | null }
+  >;
+  by_action_note?: string;
   rates: Record<string, number | null>;
   survival: Record<string, unknown>;
   engagement: Record<string, unknown>;
@@ -432,6 +440,8 @@ export interface CampaignResults {
     by_operation: Record<string, number>;
     usable_replies: number;
     credits_per_usable_reply: number | null;
+    actions_done?: number;
+    credits_per_action_done?: number | null;
     credits_per_post_discovered: number | null;
     note: string;
   };

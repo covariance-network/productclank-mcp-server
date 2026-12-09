@@ -17,6 +17,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as api from "../lib/api/index.js";
+import { scaleHint } from "./scaleHint.js";
 import { getUserId, textResult, errorResult, toolError, NOT_AUTHED, type ToolExtra } from "./_shared.js";
 
 export const ACTION_GUIDE_URI = "productclank://guides/action-campaign";
@@ -296,6 +297,7 @@ export function registerActionTaskTools(server: McpServer): void {
           ...(await api.getActionCampaignResults({ callerUserId: userId, campaignId: campaign_id })),
           reading_guide:
             "Report approved tasks as delivered; pending proofs are unreviewed work, not results. Clicks exclude link-preview bots; sign-ups count new ProductClank accounts only.",
+          ...(await scaleHint(userId, "action_campaign")),
         });
       } catch (error) {
         return toolError(error, "Could not load the results");
