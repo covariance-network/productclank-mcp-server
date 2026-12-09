@@ -56,7 +56,7 @@ export function registerQuoteAuthorityTools(server: McpServer): void {
     {
       title: "Suggest people the audience already trusts",
       description:
-        "Finds people on X this brand's audience already listens to (favouring people who post clips: podcasts, interviews, talks), each checked against the live X account lookup (confirmed). Excludes people already pinned. Saves nothing — the user picks who to pin. Cost: the user's FIRST suggest is free (plan.free_suggest_available), then 50 credits per call — tell the user the cost and get a yes before a paid call. Then pass the picked handles to find_quote_moments.",
+        "Finds people on X this brand's audience already listens to (favouring people who post clips: podcasts, interviews, talks), each checked against the live X account lookup (confirmed). Excludes people already pinned. Saves nothing — the user picks who to pin. Cost: the user's FIRST suggest is free (plan.free_suggest_available), then billed per call (price: check_balance) — tell the user the cost and get a yes before a paid call. Then pass the picked handles to find_quote_moments.",
       inputSchema: {
         space_id: spaceId,
         topic: z.string().max(300).optional().describe("Narrow to a topic the audience cares about, e.g. 'B2B onboarding'."),
@@ -85,7 +85,7 @@ export function registerQuoteAuthorityTools(server: McpServer): void {
     {
       title: "Find the pinned people's clearest claims on X",
       description:
-        "One live X search over the pinned people's recent posts and clips; returns moments, each the person's own post with ONE clear claim, prediction or explanation, why this audience cares, and where in the clip it is. `handles` (X handles without @, 10-20 works best) replaces the pinned list; omit it to use the saved list. Takes up to ~2 minutes. Cost: the user's FIRST search is free and reads only the first 5 people (plan.free_find_available); after that 50 credits per search, reading everyone pinned — tell the user the cost and get a yes before a paid call. Then draft_quote_post for the moments the user likes. The user posts; never claim a post went out.",
+        "WRITES when `handles` is given: it replaces the user's saved pinned list. Then runs one live X search over the pinned people's recent posts and clips and returns moments: the person's own post with ONE clear claim, why this audience cares, and where in the clip it is. `handles`: X handles without @, 10-20 works best; omit it to search the saved list unchanged. Takes up to ~2 minutes. Cost: the user's FIRST search is free and reads only the first 5 people; after that each search is billed (price: check_balance) and reads everyone pinned — tell the user the cost and get a yes before a paid call. Then draft_quote_post for the moments the user likes. The user posts; never claim a post went out.",
       inputSchema: {
         space_id: spaceId,
         handles: z.array(z.string().min(1).max(50)).max(50).optional().describe("X handles to pin, without @. Omit to search the saved list."),

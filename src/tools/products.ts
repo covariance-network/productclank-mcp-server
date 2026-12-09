@@ -14,7 +14,10 @@ export function registerProductTools(
   server: McpServer,
   profile: ToolProfile = "full"
 ): void {
-  const campaignNoun = profile === "creator" ? "a campaign" : "a boost or campaign";
+  const campaignNoun =
+    profile === "creator"
+      ? "a campaign for a product that isn't listed yet"
+      : "a tool that needs a product_id (create_campaign, create_content_campaign) for a product that isn't listed yet. Do NOT create a listing just to boost a post: boost_post runs on the post URL alone";
 
   server.registerTool(
     "search_products",
@@ -51,9 +54,9 @@ export function registerProductTools(
     {
       title: "List a product on ProductClank",
       description:
-        "List a new product on ProductClank as a token-free listing (no crypto/token, no wallet). At minimum pass a `url` — the server auto-fills the name, tagline, description, logo, and X handle from the site; any field you pass explicitly overrides what's extracted. Socials are optional. Use this when search_products finds no existing match and the user wants to run " +
+        "List a new product on ProductClank as a token-free listing (no crypto/token, no wallet). At minimum pass a `url` — the server auto-fills the name, tagline, description, logo, and X handle from the site; any field you pass overrides what's extracted. Use this when search_products finds no match and the user wants " +
         campaignNoun +
-        " for a product that isn't listed yet. Returns the new product's id (and reuses an existing listing if one already matches, rather than duplicating). FREE — no credits charged. Confirm the product details with the user before calling.",
+        ". Returns the new product's id (an existing matching listing is reused). FREE — no credits charged. Confirm the product details with the user before calling.",
       inputSchema: {
         url: z
           .string()

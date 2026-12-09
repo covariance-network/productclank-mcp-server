@@ -249,7 +249,7 @@ export function registerCampaignTools(
     {
       title: "Derive a campaign brief from a product URL",
       description:
-        "Read a product's website and propose the two fields create_campaign requires: keywords and search_context (plus a title). Costs 3 credits, charged only when a brief comes back; creates nothing. USE IT ONLY WHEN YOU CANNOT FETCH THE PAGE YOURSELF: if you can browse, derive them in the conversation instead, which is free and uses what the user told you. Say it costs 3 credits before calling. It returns 8-15 keywords: show them to the user and cut to the 3-8 that match how their buyers actually talk.",
+        "Read a product's website and propose the two fields create_campaign requires: keywords and search_context (plus a title). A small fee (price: check_balance), charged only when a brief comes back; creates nothing. USE IT ONLY WHEN YOU CANNOT FETCH THE PAGE YOURSELF: if you can browse, derive them in the conversation instead, which is free and uses what the user told you. Say the price before calling. It returns 8-15 keywords: show them to the user and cut to the 3-8 that match how their buyers actually talk.",
       inputSchema: {
         url: z.string().describe("The product's website"),
         platform: z
@@ -669,7 +669,7 @@ export function registerCampaignTools(
     {
       title: "AI-review posts for relevance",
       description:
-        "Score every discovered post against relevancy rules and delete the irrelevant ones (kept when dry_run:true). Costs 2 credits per post reviewed — dry runs are billed too, since the AI review runs either way. Start with dry_run:true to preview the verdicts, then re-run with dry_run:false to prune. Confirm the spend with the user.",
+        "Score every discovered post against relevancy rules and delete the irrelevant ones (kept when dry_run:true). Billed per post reviewed (price: check_balance) — dry runs are billed too, since the AI review runs either way. Start with dry_run:true to preview the verdicts, then re-run with dry_run:false to prune. Confirm the spend with the user.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         review_rules: z
@@ -714,7 +714,7 @@ export function registerCampaignTools(
     {
       title: "Regenerate reply drafts with feedback",
       description:
-        "Redraft the replies of specific posts with an edit request (e.g. 'shorter, no emojis, lead with the user's problem'). Costs 5 credits per reply regenerated; already-claimed replies are refused. Get post ids from get_posts. Confirm the spend with the user.",
+        "Redraft the replies of specific posts with an edit request (e.g. 'shorter, no emojis, lead with the user's problem'). Billed per reply regenerated (price: check_balance); already-claimed replies are refused. Get post ids from get_posts. Confirm the spend with the user.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         post_ids: z.array(z.string()).min(1).max(50).describe("Post UUIDs whose replies to redraft"),
@@ -825,8 +825,8 @@ export function registerCampaignTools(
       title: "Campaign results & cost per usable reply",
       description:
         profile === "creator"
-          ? "The cumulative scorecard for a campaign. Free, and it never scrapes. The funnel (posts discovered → kept → replies drafted → claimed → posted → approved), approval rate, whether posted replies survived on-platform, the engagement they drew, and credits per usable reply. Also returns next_spend: what more of this play costs and whether the balance covers it. Use it to answer 'is this working and what am I paying for it?'."
-          : "The cumulative scorecard for a discovery campaign OR a boost_post boost. Free, and it never scrapes. For replies and quote posts: the funnel (posts discovered → kept → drafted → claimed → posted → approved), approval rate, whether posted replies survived on-platform, the engagement they drew, and credits per usable reply. For likes, reposts and bookmarks (they leave no posted reply): read by_action — slots bought, done, still open — and credits_per_action_done. Also returns next_spend: what more of this play costs and whether the balance covers it. Use it to answer 'is this working and what am I paying for it?'.",
+          ? "The cumulative scorecard for a campaign. Free, and it never scrapes. The funnel (posts discovered → kept → replies drafted → claimed → posted → approved), approval rate, whether posted replies survived on-platform, the engagement they drew, and credits per usable reply. Engagement alone is not proof of sales. next_spend holds what more of this play costs and whether the balance covers it: offer it only if the results support another test and the user wants one, and get a yes before spending."
+          : "The cumulative scorecard for a discovery campaign OR a boost_post boost. Free; it never scrapes. Replies and quote posts: the funnel (discovered → kept → drafted → claimed → posted → approved), survival, engagement and credits per usable reply. Likes, reposts and bookmarks: read by_action (slots, done, open) and credits_per_action_done. Report done versus open and the cost; open slots mean unfinished, not failed, and engagement alone is not proof of sales. next_spend holds what more of this play costs and whether the balance covers it: offer it only if the results support another test and the user wants one, give top_up_url when the balance is short, and get a yes before spending.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign, boost_post or list_campaigns"),
       },
@@ -1060,7 +1060,7 @@ export function registerCampaignTools(
           .min(1)
           .max(20)
           .optional()
-          .describe("Target posts per run (1-20). Defaults to the campaign's current setting, else 5. Each post found bills 12 credits."),
+          .describe("Target posts per run (1-20). Defaults to the campaign's current setting, else 5. Each post found is billed (price: check_balance)."),
         confirmed: z
           .boolean()
           .optional()

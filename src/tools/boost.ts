@@ -36,7 +36,7 @@ export function registerBoostTools(server: McpServer): void {
     {
       title: "Boost a social post",
       description:
-        "Rally the ProductClank community to engage with ONE social post. Creates a boost campaign and spends credits. action_type picks the engagement: replies or quote posts (AI-drafted; a quote is a repost with the member's own text, the highest-reach action), likes, repost or bookmarks. `count` sets the size and with it the price (live prices: check_balance). Works on X, Instagram, TikTok, LinkedIn, Reddit, Farcaster and YouTube; the platform is read from the URL. No product is needed. Options: space_id (members only), spread_over_hours (pace delivery), watch_quiz (video posts). Confirm the action and its credit cost with the user before calling.",
+        "Rally the ProductClank community to engage with ONE social post. Spends credits. action_type picks the engagement: replies or quote posts (AI-drafted; a quote is a repost with the member's own text, the highest reach), likes, repost or bookmarks. `count` sets the size and the price (check_balance). Works on X, Instagram, TikTok, LinkedIn, Reddit, Farcaster and YouTube; the platform is read from the URL. No product is needed. Options: space_id (members only), spread_over_hours, watch_quiz (video posts). Confirm the action and its credit cost with the user before calling. When the user asks how it went, call get_campaign_results with the returned campaign_id BEFORE suggesting another boost.",
       inputSchema: {
         post_url: z
           .string()
@@ -67,7 +67,7 @@ export function registerBoostTools(server: McpServer): void {
           .max(300)
           .optional()
           .describe(
-            "The maximum depends on action_type (300 is for likes only). Replies / quote: how many drafts to generate, 1–10 (default 10), billed 20 credits per draft — 3 replies = 60 credits. Likes: how many likes, 1–300 (default 30), billed 10 credits per like — 100 likes = 1,000 credits. Repost / bookmarks: 1–100 (default 10), billed 30 credits each."
+            "How many, billed per item (price per action, and the lower space price: check_balance). The limit depends on action_type: replies / quote 1–10 (default 10); likes 1–300 (default 30); repost / bookmarks 1–100 (default 10). A count above the action's limit is refused."
           ),
         spread_over_hours: z
           .number()
@@ -92,7 +92,7 @@ export function registerBoostTools(server: McpServer): void {
           })
           .optional()
           .describe(
-            "Optional 'Watch & answer' on a TikTok / YouTube / Instagram Reel video: a linked 24h watch quiz. Billed 100 credits per correct answer (default cap 20 = 2,000 credits), separate from credits_used. Get the questions and answers from the user, or from suggest_quiz_questions."
+            "Optional 'Watch & answer' on a TikTok / YouTube / Instagram Reel video: a linked 24h watch quiz. Billed per correct answer up to max_answers (default 20), separate from credits_used (price: check_balance). Get the questions and answers from the user, or from suggest_quiz_questions."
           ),
         space_id: z
           .string()

@@ -58,24 +58,24 @@ export function registerTikTokCampaignTools(server: McpServer): void {
           .min(1)
           .max(LIKES_MAX)
           .optional()
-          .describe(`How many likes, 1–${LIKES_MAX}. ${LIKE_CREDITS} credits each. Default ${LIKES_PACK_COUNT} (${LIKES_PACK_CREDITS} credits).`),
+          .describe(`How many likes, 1–${LIKES_MAX}, billed per like. Default ${LIKES_PACK_COUNT}.`),
         replies: z
           .number()
           .int()
           .min(0)
           .max(10)
           .optional()
-          .describe(`Community replies (AI-drafted comments), 0–10. ${REPLY_CREDITS} credits each. Default 10. 0 = no replies boost.`),
+          .describe("Community replies (AI-drafted comments), 0–10, billed per reply. Default 10. 0 = no replies boost."),
         quiz_answers: z
           .number()
           .int()
           .min(0)
           .max(1000)
           .optional()
-          .describe(`Watch quiz size: how many people may answer, 0–1000. Billed ${QUIZ_ANSWER_CREDITS} credits per CORRECT answer only. Default 10. 0 = no quiz.`),
+          .describe("Watch quiz size: how many people may answer, 0–1000. Billed per CORRECT answer only. Default 10. 0 = no quiz."),
         quiz_questions: quizQuestionsSchema
           .optional()
-          .describe("Counting questions with whole-number answers, confirmed by the user. Omit and the confirmed call suggests them first (40 credits)."),
+          .describe("Counting questions with whole-number answers, confirmed by the user. Omit and the confirmed call suggests them first (a paid step; the plan shows its price)."),
         quiz_duration_sec: quizDurationSchema,
         reply_guidelines: z.string().optional().describe("Optional tone and content guidance for the replies."),
         post_text: z.string().optional().describe("Optional — the video caption, if known. Skips the wait on a TikTok posted under a minute ago."),
