@@ -5,7 +5,7 @@
  *   shares the invite link; members join and back each other's launches
  *   (campaigns run with this space_id are members-only, paid in Stars).
  * - find_squads (free): the squads a brand can hire. The ProductClank network
- *   comes first: it is self-serve (any campaign on the public network, per
+ *   comes first: it is self-serve (any campaign on the ProductClank network, per
  *   action in credits). House squads and approved community/agency squads are
  *   brokered.
  * - hire_squad (free): "productclank" returns the plays to start now and books
@@ -30,7 +30,7 @@ export function registerSquadTools(server: McpServer): void {
     {
       title: "Create a space (a community squad)",
       description:
-        "Create a space owned by the user: a private home for their community (a group chat, a founders' circle, an accelerator cohort) whose members back each other's launches. Free. Returns an invite_url; members join with it (join_space). Any campaign then run with this space_id is MEMBERS-ONLY and pays members Stars. A space with 0 members cannot run a campaign, so the next step is always to share the invite. Do NOT use it just to run one campaign on the public network (omit space_id for that). Confirm the name with the user first; up to 20 active spaces per user.",
+        "Create a space owned by the user: a private home for their community (a group chat, a founders' circle, an accelerator cohort) whose members back each other's launches. Free. Returns an invite_url; members join with it (join_space). Any campaign then run with this space_id is MEMBERS-ONLY and pays members Stars. A space with 0 members cannot run a campaign, so the next step is always to share the invite. Do NOT use it just to run one campaign on the ProductClank network (omit space_id for that). Confirm the name with the user first; up to 20 active spaces per user.",
       inputSchema: {
         name: z.string().min(1).max(100).describe("The space name members see when they join, e.g. the community's name"),
         description: z
