@@ -39,7 +39,7 @@ export const quizMaxAnswersSchema = z
   .min(1)
   .max(1000)
   .optional()
-  .describe("People who may answer before the quiz closes to new viewers (default 20). Worst case = all of them right = 2,000 credits.");
+  .describe("People who may answer before the quiz closes to new viewers (default 20). Worst case = all of them right, each billed at the per-answer price in check_balance.");
 
 export function registerWatchQuizTools(server: McpServer): void {
   server.registerTool(
@@ -89,7 +89,7 @@ export function registerWatchQuizTools(server: McpServer): void {
     {
       title: "Suggest watch-quiz questions from a TikTok",
       description:
-        "AI watches a TikTok (frames + captions) and suggests counting questions with their answers and the evidence for each — high confidence only. Creates nothing. Costs 40 credits, charged only when questions come back. Show every question WITH its evidence to the user and pass only the ones they confirm to create_watch_quiz (or boost_post's watch_quiz). If it fails, nothing is charged — ask the user for questions instead.",
+        "AI watches a TikTok (frames + captions) and suggests counting questions with their answers and the evidence for each — high confidence only. Creates nothing. A paid step (price: check_balance), charged only when questions come back. Show every question WITH its evidence to the user and pass only the ones they confirm to create_watch_quiz (or boost_post's watch_quiz). If it fails, nothing is charged — ask the user for questions instead.",
       inputSchema: {
         video_url: z.string().url().describe("TikTok video URL."),
       },

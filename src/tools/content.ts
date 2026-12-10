@@ -122,7 +122,7 @@ export function registerContentTools(server: McpServer): void {
     {
       title: "Preview a content campaign",
       description:
-        "Preview a content campaign for a product BEFORE launching it. FREE — nothing is created and no credits are charged. Returns an AI-drafted campaign (title, description, call-to-action) plus whether the user can afford to launch it (1000 credits). Show the user the draft AND the credit cost, get an explicit yes, then call create_content_campaign — never launch off the back of the preview alone. Requires a product_id from search_products; write the campaign_message brief from what you know about the product. Call list_spaces first: for a members-only campaign pass space_id here and again on create_content_campaign (the preview does not check the space).",
+        "Preview a content campaign for a product BEFORE launching it. FREE — nothing is created and no credits are charged. Returns an AI-drafted campaign (title, description, call-to-action) plus the launch price and whether the user can afford it. Show the user the draft AND the credit cost, get an explicit yes, then call create_content_campaign — never launch off the back of the preview alone. Requires a product_id from search_products; write the campaign_message brief from what you know about the product. Call list_spaces first: for a members-only campaign pass space_id here and again on create_content_campaign (the preview does not check the space).",
       inputSchema: contentInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -158,7 +158,7 @@ export function registerContentTools(server: McpServer): void {
     {
       title: "Launch a content campaign",
       description:
-        "Launch a content campaign: rally the ProductClank community to create content (posts, threads, videos) for a product. Spends 1000 credits. The platform's AI expands your brief into a full campaign and auto-activates it; community submissions and winner selection happen in the ProductClank web app. Requires a product_id from search_products. Call list_spaces first: for a members-only campaign pass the chosen space_id; omit it for the ProductClank network. Preview with suggest_content_campaign and confirm the 1000-credit cost with the user before calling.",
+        "Launch a content campaign: rally the ProductClank community to create content (posts, threads, videos) for a product. Spends a flat launch fee (shown by suggest_content_campaign and check_balance). The platform's AI expands your brief into a full campaign and auto-activates it; community submissions and winner selection happen in the ProductClank web app. Requires a product_id from search_products. Call list_spaces first: for a members-only campaign pass the chosen space_id; omit it for the ProductClank network. Preview with suggest_content_campaign and confirm the cost with the user before calling.",
       inputSchema: contentInputSchema,
       annotations: {
         readOnlyHint: false,
