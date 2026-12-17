@@ -126,7 +126,7 @@ export function registerContentStudioTools(server: McpServer): void {
     {
       title: "Draft content candidates",
       description:
-        "Draft one or more posts into a ProductClank content space. FREE. Call get_content_workspace FIRST and write in that brand's voice, post types and topics: a reviewer scores each draft against that voice moments after it lands (see get_content_queue). Drafts go to the user's queue for approval; nothing is published. Up to 25 per call. This is the user's OWN content pipeline, not a community content campaign (that is create_content_campaign). For a series, pass its name in `tags`.",
+        "Draft one or more posts into a ProductClank content space. FREE. Call get_content_workspace FIRST and write in that brand's voice, post types and topics: a reviewer scores each draft against that voice moments after it lands (see get_content_queue). Drafts go to the user's queue for approval; nothing is published. Up to 25 per call. This is the user's OWN content pipeline, not a community content campaign (that is create_content_campaign). For a series in a set order, pass `series`: each card then shows \"name · 2/5\".",
       inputSchema: {
         space_id: z.string().describe("Target content space UUID from list_content_spaces."),
         candidates: z
@@ -138,7 +138,14 @@ export function registerContentStudioTools(server: McpServer): void {
           .array(z.string())
           .max(20)
           .optional()
-          .describe(`Labels stamped on EVERY candidate in this call — e.g. the series name. Max 20, 40 chars each. ${TAG_GUIDANCE}`),
+          .describe(`Labels stamped on EVERY candidate in this call — e.g. a campaign name. Max 20, 40 chars each. ${TAG_GUIDANCE}`),
+        series: z
+          .string()
+          .max(80)
+          .optional()
+          .describe(
+            "Name of an ordered series (\"Distribution squads\"). The candidates of THIS call become one series, numbered 1..N in the order you list them; the queue shows \"name · 3/5\" on each card. Send the whole series in one call, in posting order.",
+          ),
         source: z
           .enum(["agent", "skill"])
           .optional()
@@ -146,7 +153,7 @@ export function registerContentStudioTools(server: McpServer): void {
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ space_id, candidates, tags, source }, extra) => {
+    async ({ space_id, candidates, tags, series, source }, extra) => {
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
       try {
@@ -155,11 +162,13 @@ export function registerContentStudioTools(server: McpServer): void {
           spaceId: space_id,
           candidates,
           tags,
+          series,
           source,
         });
         return textResult({
           created: result.created,
           ...(tags?.length ? { tags } : {}),
+          ...(result.series_id ? { series_id: result.series_id, series_label: result.series_label } : {}),
           draft_ids: result.draft_ids,
           space_id: result.space_id,
           review_url: result.review_url,

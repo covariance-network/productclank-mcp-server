@@ -58,8 +58,11 @@ export interface WriteContentCandidatesParams {
   spaceId: string;
   /** 1–25 draft candidates. */
   candidates: ContentCandidateInput[];
-  /** Labels stamped on every candidate, e.g. a series name. */
+  /** Labels stamped on every candidate, e.g. a campaign name. */
   tags?: string[];
+  /** A series name: this call's candidates become ONE ordered series, numbered 1..N in
+   *  the order sent (each card shows "name · 3/5"). */
+  series?: string;
   /** "skill" when an operator's own Claude skill wrote the batch. */
   source?: "agent" | "skill";
 }
@@ -71,6 +74,9 @@ export interface WriteContentCandidatesResult {
   space_id: string;
   /** Where the human reviews/edits/schedules the drafts. */
   review_url: string;
+  /** Present when `series` was sent. */
+  series_id?: string;
+  series_label?: string;
   next_step?: string;
 }
 
@@ -84,6 +90,7 @@ export function writeContentCandidates(
       space_id: params.spaceId,
       candidates: params.candidates,
       ...(params.tags?.length ? { tags: params.tags } : {}),
+      ...(params.series?.trim() ? { series: params.series.trim() } : {}),
       ...(params.source ? { source: params.source } : {}),
     }),
   });

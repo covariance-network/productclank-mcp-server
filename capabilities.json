@@ -154,7 +154,7 @@
       "path": "/agents/content/candidates",
       "mcp": "live",
       "tool": "write_content_candidates",
-      "note": "Content Studio: draft up to 25 ContentDraft candidates (source='agent') into a space, written in the brand voice. FREE; auto-reviewed (score-only) in the background; never auto-published — a human stages in the webapp. platform must be a workspace platform. Distinct from campaigns/content (community content campaign)."
+      "note": "Content Studio: draft up to 25 ContentDraft candidates (source='agent') into a space, written in the brand voice. FREE; auto-reviewed (score-only) in the background; never auto-published — a human stages in the webapp. platform must be a workspace platform. Optional `series` (a name) numbers this call's candidates as ONE ordered series 1..N (\"name · 3/5\" in the queue). Distinct from campaigns/content (community content campaign)."
     },
     {
       "method": "GET",
