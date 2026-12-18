@@ -310,7 +310,14 @@
       "path": "/agents/campaigns/{id}/generate-posts",
       "mcp": "live",
       "tool": "generate_posts",
-      "note": "12cr/post discovered; Apify discovery + Claude reply drafting, can take minutes."
+      "note": "12cr/post discovered; Apify discovery + Claude reply drafting. Called with async:true: returns a run_id at once (a sync run took up to ~4 min and timed clients out)."
+    },
+    {
+      "method": "GET",
+      "path": "/agents/campaigns/{id}/runs/{id}",
+      "mcp": "live",
+      "tool": "get_run_status",
+      "note": "Free. Status of an async generate-posts run (stage, counts, a message to relay). The tool waits up to ~25 s for the next step."
     },
     {
       "method": "POST",
