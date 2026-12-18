@@ -96,7 +96,8 @@ src/
 | `create_campaign` | campaigns | `POST /agents/campaigns` (`space_id` + `members_only` = members-only in a space) | 10 cr |
 | `list_campaigns` / `get_campaign` / `get_posts` | campaigns | `GET /agents/campaigns{,/{id},/{id}/posts}` | free |
 | `run_research` / `get_research` | campaigns | `POST/GET /agents/campaigns/{id}/research` | free |
-| `generate_posts` | campaigns | `POST /agents/campaigns/{id}/generate-posts` (`max_posts` caps the run) | 12 cr/post, up to the campaign's per-run size |
+| `generate_posts` | campaigns | `POST /agents/campaigns/{id}/generate-posts` with `async: true` (`max_posts` caps the run); returns a `run_id` at once | 12 cr/post, up to the campaign's per-run size |
+| `get_run_status` | campaigns | `GET /agents/campaigns/{id}/runs/{runId}` (or `latest`); waits up to ~25 s for the next step (`runWait.ts`), sends MCP progress notifications when the client asked | free |
 | `review_posts` | campaigns | `POST /agents/campaigns/{id}/review-posts` | 2 cr/post |
 | `regenerate_replies` | campaigns | `POST /agents/campaigns/{id}/regenerate-replies` | 5 cr/reply |
 | `skip_posts` | campaigns | `POST /agents/campaigns/{id}/skip-posts` (delete skipped posts + drafts; claimed/reserved kept in `blocked`) | free |

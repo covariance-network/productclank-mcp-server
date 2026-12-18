@@ -204,11 +204,46 @@ export function generatePosts(params: {
   campaignId: string;
   /** Cap on posts found and billed this run; the API only ever lowers the run. */
   maxPosts?: number;
+  /**
+   * Start the run in the background: the API answers at once (202) with a
+   * `run_id`, followed with getRunStatus. A sync run takes 1-4 minutes and MCP
+   * clients time out on it (claude.ai at 230 s) while the run still bills.
+   */
+  async?: boolean;
 }): Promise<Record<string, unknown>> {
   return request(params.callerUserId, `/agents/campaigns/${params.campaignId}/generate-posts`, {
     method: "POST",
-    body: JSON.stringify(params.maxPosts ? { max_posts: params.maxPosts } : {}),
+    body: JSON.stringify({
+      ...(params.maxPosts ? { max_posts: params.maxPosts } : {}),
+      ...(params.async ? { async: true } : {}),
+    }),
   });
+}
+
+/** A background discovery run, as GET /agents/campaigns/{id}/runs/{runId} returns it. */
+export interface CampaignRunStatus extends Record<string, unknown> {
+  run_id: string;
+  status: "running" | "succeeded" | "failed";
+  stage: string;
+  message: string;
+  progress?: Record<string, unknown>;
+  elapsed_seconds?: number;
+  poll_after_seconds?: number;
+  result?: Record<string, unknown>;
+  error?: string;
+}
+
+export function getRunStatus(params: {
+  callerUserId: string;
+  campaignId: string;
+  /** The run id from generatePosts (async), or "latest". */
+  runId: string;
+}): Promise<CampaignRunStatus> {
+  return request(
+    params.callerUserId,
+    `/agents/campaigns/${params.campaignId}/runs/${encodeURIComponent(params.runId)}`,
+    { method: "GET" }
+  );
 }
 
 /**

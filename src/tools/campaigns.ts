@@ -73,6 +73,7 @@ import * as api from "../lib/api/index.js";
 import { ApiError } from "../lib/api/client.js";
 import { config } from "../config.js";
 import { scaleHint } from "./scaleHint.js";
+import { waitForRunChange, type ProgressExtra } from "./runWait.js";
 import {
   getNetworkEvidence,
   type DistributionEvidence,
@@ -565,12 +566,53 @@ export function registerCampaignTools(
     }
   );
 
+  // What to tell the user once a run's drafts exist (sync result, or a finished
+  // background run): where the drafts are, and the distribution choice.
+  const finishedRunPayload = async (
+    userId: string,
+    campaign_id: string,
+    result: Record<string, unknown>
+  ): Promise<Record<string, unknown>> => {
+    // Drafts in hand is the moment the "so what happens to these?" question
+    // actually arises — so the distribution choice (with live network
+    // proof) belongs on THIS result, not only back at create time.
+    const visibility =
+      typeof result.visibility === "string" ? result.visibility : null;
+    const adminUrl = `${config.webappUrl}/amplify/workbench/${campaign_id}`;
+    const offer =
+      visibility === "private"
+        ? {
+            decision_offer: distributionOffer(
+              false,
+              adminUrl,
+              await getNetworkEvidence()
+            ),
+          }
+        : {};
+    return {
+      ...result,
+      user_note:
+        visibility === "public"
+          ? "This campaign is public, so these drafts are now in the community earn feed — network members can claim and post them, billing per posted reply. Read them with get_posts and prune with review_posts before the network gets to the weak ones."
+          : visibility === "private"
+            ? "Nothing has been posted. These drafts sit in the workbench until the user posts them. Read them with get_posts, prune with review_posts, and redraft with regenerate_replies — and since the drafts now exist, this is the moment to relay the decision below: the user can post them themselves, or the community can. The offer carries real example links."
+            : "Nothing has been posted. On a private campaign (the default here) these drafts sit in the workbench until the user posts them; on a public one they enter the community earn feed. Read them with get_posts, prune with review_posts, and redraft with regenerate_replies before anything goes out.",
+      next_step:
+        "get_posts (free) to read what was found, then review_posts with dry_run:true to see which are worth keeping.",
+      ...offer,
+      ...(visibility === "private" ? await digestTipIfOff(userId, campaign_id, adminUrl) : {}),
+    };
+  };
+
+  const FOLLOW_RUN =
+    "Tell the user in one short line that the run has started and what it does (search, relevance check, drafting; usually 1 to 4 minutes). Then call get_run_status with this campaign_id and run_id. Each call waits for the next step, up to about 25 seconds; after each one, pass its `message` on to the user in one short line, and call it again until status is `succeeded` or `failed`. Do not start another generate_posts run meanwhile.";
+
   server.registerTool(
     "generate_posts",
     {
       title: "Discover posts & draft replies",
       description:
-        "Run the campaign's discovery pipeline: scrapes social platforms for posts matching the keywords and drafts a community reply for each. Billed PER POST found (price in check_balance), up to the campaign's per-run size (5 unless the owner changed it), and can take a few minutes. Set max_posts to cap this run lower, e.g. max_posts 2 for a cheap first look; the result's run_limit states the ceiling that applied. Check check_balance first and confirm the worst-case spend with the user. Then use get_posts to read results and review_posts to prune irrelevant ones.",
+        "Start the campaign's discovery run: it searches for posts matching the keywords, checks each for relevance and drafts a community reply for each good one. Billed PER POST drafted (price in check_balance), up to the campaign's per-run size (5 unless the owner changed it). Set max_posts to cap this run lower, e.g. max_posts 2 for a cheap first look. Check check_balance first and confirm the worst-case spend with the user. Returns at once with a run_id: follow it with get_run_status, telling the user each step, until it finishes.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         max_posts: z
@@ -593,38 +635,84 @@ export function registerCampaignTools(
           callerUserId: userId,
           campaignId: campaign_id,
           maxPosts: max_posts,
+          async: true,
         });
-        // Drafts in hand is the moment the "so what happens to these?" question
-        // actually arises — so the distribution choice (with live network
-        // proof) belongs on THIS result, not only back at create time.
-        const visibility =
-          typeof result.visibility === "string" ? result.visibility : null;
-        const adminUrl = `${config.webappUrl}/amplify/workbench/${campaign_id}`;
-        const offer =
-          visibility === "private"
-            ? {
-                decision_offer: distributionOffer(
-                  false,
-                  adminUrl,
-                  await getNetworkEvidence()
-                ),
-              }
-            : {};
+        // Background run started: hand the assistant the run to follow.
+        if (typeof result.run_id === "string" && result.status === "running") {
+          return textResult({ ...result, next_step: FOLLOW_RUN });
+        }
+        // An API that ran it synchronously (older deploy): the drafts exist now.
+        return textResult(await finishedRunPayload(userId, campaign_id, result));
+      } catch (error) {
+        // A run is already going (e.g. a retry after a client timeout): follow
+        // it instead of reporting a failure or starting another.
+        if (
+          error instanceof ApiError &&
+          error.status === 409 &&
+          error.body &&
+          typeof error.body === "object" &&
+          (error.body as { error?: unknown }).error === "run_in_progress"
+        ) {
+          return textResult({
+            ...(error.body as Record<string, unknown>),
+            user_note:
+              "A discovery run is already going on this campaign, so no new one was started (and nothing extra was billed). Following that run instead.",
+            next_step: FOLLOW_RUN,
+          });
+        }
+        return toolError(error, "Post generation failed");
+      }
+    }
+  );
+
+  server.registerTool(
+    "get_run_status",
+    {
+      title: "Follow a discovery run",
+      description:
+        "Follow a run started by generate_posts. Waits for the run's next step (up to about 25 seconds), then returns its status, stage, counts and a `message` to pass on to the user in one short line. Call again while status is `running`. When it is `succeeded` the result has the drafts' summary and what to do next; `failed` says why. Free. run_id `latest` = the campaign's most recent run.",
+      inputSchema: {
+        campaign_id: z.string().describe("Campaign id the run belongs to"),
+        run_id: z.string().describe("run_id returned by generate_posts, or `latest`"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ campaign_id, run_id }, extra) => {
+      const userId = getUserId(extra as ToolExtra);
+      if (!userId) return errorResult(NOT_AUTHED);
+      try {
+        const status = await waitForRunChange(
+          () => api.getRunStatus({ callerUserId: userId, campaignId: campaign_id, runId: run_id }),
+          extra as ProgressExtra
+        );
+        if (status.status === "running") {
+          return textResult({
+            ...status,
+            next_step:
+              "Pass `message` on to the user in one short line, then call get_run_status again with the same campaign_id and run_id.",
+          });
+        }
+        if (status.status === "failed") {
+          return textResult({
+            ...status,
+            user_note:
+              status.error === "timed_out"
+                ? "The run stopped before it finished. Some drafts may have been saved: check with get_posts before starting another run."
+                : `The run failed: ${status.message}`,
+            next_step: "get_posts (free) to see what, if anything, was saved; check_balance shows what was billed.",
+          });
+        }
+        const result = status.result ?? {};
         return textResult({
-          ...result,
-          user_note:
-            visibility === "public"
-              ? "This campaign is public, so these drafts are now in the community earn feed — network members can claim and post them, billing per posted reply. Read them with get_posts and prune with review_posts before the network gets to the weak ones."
-              : visibility === "private"
-                ? "Nothing has been posted. These drafts sit in the workbench until the user posts them. Read them with get_posts, prune with review_posts, and redraft with regenerate_replies — and since the drafts now exist, this is the moment to relay the decision below: the user can post them themselves, or the community can. The offer carries real example links."
-                : "Nothing has been posted. On a private campaign (the default here) these drafts sit in the workbench until the user posts them; on a public one they enter the community earn feed. Read them with get_posts, prune with review_posts, and redraft with regenerate_replies before anything goes out.",
-          next_step:
-            "get_posts (free) to read what was found, then review_posts with dry_run:true to see which are worth keeping.",
-          ...offer,
-          ...(visibility === "private" ? await digestTipIfOff(userId, campaign_id, adminUrl) : {}),
+          run_id: status.run_id,
+          status: status.status,
+          message: status.message,
+          elapsed_seconds: status.elapsed_seconds,
+          progress: status.progress,
+          ...(await finishedRunPayload(userId, campaign_id, result)),
         });
       } catch (error) {
-        return toolError(error, "Post generation failed");
+        return toolError(error, "Run status check failed");
       }
     }
   );
