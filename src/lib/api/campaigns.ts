@@ -378,6 +378,7 @@ export interface UpdateCampaignParams {
   replyApproach?: ReplyApproach;
   /** X only, for "flag". null or [] clears (falls back to mention_accounts, then the product's X handle). */
   replyTagAccounts?: string[] | null;
+  maxPostAgeDays?: number | null;
 }
 
 /**
@@ -418,6 +419,7 @@ export function updateCampaign(params: UpdateCampaignParams): Promise<{
         ? { target_youtube_channels: params.targetYoutubeChannels }
         : {}),
       ...(params.replyApproach ? { reply_approach: params.replyApproach } : {}),
+      ...(params.maxPostAgeDays !== undefined ? { max_post_age_days: params.maxPostAgeDays } : {}),
       ...(params.replyTagAccounts !== undefined
         ? { reply_tag_accounts: params.replyTagAccounts }
         : {}),

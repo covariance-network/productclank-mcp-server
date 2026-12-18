@@ -314,12 +314,21 @@ export function registerCampaignTools(
           .min(1)
           .max(20)
           .describe(
-            "Search keywords/phrases to discover posts with (3–8 focused phrases work best). Derive these from the product's actual site and audience — the words people use when they HAVE the problem ('CI is so slow', 'alternatives to X'), not the product's own marketing vocabulary or its name."
+            "Search keywords/phrases to discover posts with (3–8 focused phrases work best). Derive these from the product's actual site and audience — the words people use when they HAVE the problem ('CI is so slow', 'alternatives to X'), not the product's own marketing vocabulary or its name. On X the words match as an exact phrase; X operators inside a keyword (min_faves:20, -giveaway, lang:en) apply as operators. For recency use max_post_age_days, not since:."
           ),
         search_context: z
           .string()
           .describe(
-            "One or two sentences on what conversations to find and why the product is relevant to them. Write it from having actually read the product's site and this conversation — who the audience is, what pain they voice, what makes the product a natural mention. This steers both discovery and the relevance gate, so a generic sentence produces generic (billed) posts."
+            "One or two sentences on what conversations to find and why the product is relevant to them. Write it from having actually read the product's site and this conversation — who the audience is, what pain they voice, what makes the product a natural mention. This steers both discovery and the relevance gate, so a generic sentence produces generic (billed) posts. It cannot enforce hard limits: the relevance check does not see post dates or follower counts, so set max_post_age_days for recency."
+          ),
+        max_post_age_days: z
+          .number()
+          .int()
+          .min(1)
+          .max(365)
+          .optional()
+          .describe(
+            "How old a found post may be, in days (1-365; default 30). This is the ONLY way to limit post age: discovery passes it to the search as a real date filter. Writing 'last 48 hours' in search_context does not limit age, and do not type since: into keywords. If the user wants recent posts only, set this (e.g. 2 for the last 48 hours)."
           ),
         mention_accounts: z
           .array(z.string())
@@ -414,6 +423,7 @@ export function registerCampaignTools(
           replyGuidelines: args.reply_guidelines,
           replyApproach: args.reply_approach,
           replyTagAccounts: args.reply_tag_accounts,
+          maxPostAgeDays: args.max_post_age_days,
           visibility: args.visibility ?? "private",
           postVisibility: args.post_visibility,
           platform: args.platform,
@@ -966,7 +976,7 @@ export function registerCampaignTools(
     {
       title: "Tune a running campaign",
       description:
-        "Adjust a live campaign without recreating it. Free, though the next generate_posts run bills as usual. Keywords merge. Use `sources` to apply what run_research found (its findings stay dormant until their source is on), `relevance_threshold` when discovery is noisy, `is_active:false` to pause, `digest_enabled` for a daily email of new drafts (offer it on a private campaign). Flipping `visibility` to public also releases the drafts already found, so get the user's yes first. `platform` can change only before the first post is discovered. Changes apply to the NEXT generate_posts run; existing posts are not re-scored.",
+        "Adjust a live campaign without recreating it. Free, though the next generate_posts run bills as usual. Keywords merge. Use `sources` to apply what run_research found (its findings stay dormant until their source is on), `relevance_threshold` when discovery is noisy, `max_post_age_days` to limit how old found posts may be, `is_active:false` to pause, `digest_enabled` for a daily email of new drafts (offer it on a private campaign). Flipping `visibility` to public also releases the drafts already found, so get the user's yes first. `platform` can change only before the first post is discovered. Changes apply to the NEXT generate_posts run; existing posts are not re-scored.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         add_keywords: z
@@ -1046,6 +1056,16 @@ export function registerCampaignTools(
           .describe(
             "X only, for 'flag': up to 2 handles to tag, brand first then founder (brand, personal or both). REPLACES the list; null or [] clears it (falls back to mention_accounts, then the product's X handle)."
           ),
+        max_post_age_days: z
+          .number()
+          .int()
+          .min(1)
+          .max(365)
+          .nullable()
+          .optional()
+          .describe(
+            "How old a found post may be, in days (1-365; default 30). This is the ONLY way to limit post age: discovery passes it to the search as a real date filter. Writing 'last 48 hours' in search_context does not limit age, and do not type since: into keywords. If the user wants recent posts only, set this (e.g. 2 for the last 48 hours). null resets it to the default."
+          ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -1071,6 +1091,7 @@ export function registerCampaignTools(
           targetYoutubeChannels: args.target_youtube_channels,
           replyApproach: args.reply_approach,
           replyTagAccounts: args.reply_tag_accounts,
+          maxPostAgeDays: args.max_post_age_days,
         });
 
         const notes: string[] = [];
