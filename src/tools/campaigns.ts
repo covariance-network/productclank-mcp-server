@@ -1066,6 +1066,18 @@ export function registerCampaignTools(
           .describe(
             "How old a found post may be, in days (1-365; default 30). This is the ONLY way to limit post age: discovery passes it to the search as a real date filter. Writing 'last 48 hours' in search_context does not limit age, and do not type since: into keywords. If the user wants recent posts only, set this (e.g. 2 for the last 48 hours). null resets it to the default."
           ),
+        search_context: z
+          .string()
+          .min(1)
+          .max(2000)
+          .optional()
+          .describe(
+            "Replaces the campaign's search context: what conversations to find and why the product fits. Applies from the next generate_posts run (relevance check and drafts). It does not redo research or the reply guidelines written at create; call run_research with force:true to refresh research. Show the user the new text first."
+          ),
+        reply_length: z
+          .enum(["very-short", "short", "medium", "long", "mixed"])
+          .optional()
+          .describe("Length of drafts written from now on."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -1092,6 +1104,8 @@ export function registerCampaignTools(
           replyApproach: args.reply_approach,
           replyTagAccounts: args.reply_tag_accounts,
           maxPostAgeDays: args.max_post_age_days,
+          searchContext: args.search_context,
+          replyLength: args.reply_length,
         });
 
         const notes: string[] = [];

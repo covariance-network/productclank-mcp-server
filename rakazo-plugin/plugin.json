@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "productclank",
-  "version": "0.9.25",
+  "version": "0.9.26",
   "description": "Hire a distribution squad, or turn your community into one. Your agent can ship the product; ProductClank gets real people to post about it, share it and list it, and you pay only for what gets delivered. Builders: boost a launch post, join the conversations your buyers have, or hire a squad of creators in your niche. Community leaders: create a space where members back each other's launches. Creators and members: find paid campaigns and get paid for the work. Sign in with OAuth; actions are billed in ProductClank credits.",
   "author": {
     "name": "ProductClank",

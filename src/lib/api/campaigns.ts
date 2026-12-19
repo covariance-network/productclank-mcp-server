@@ -379,6 +379,8 @@ export interface UpdateCampaignParams {
   /** X only, for "flag". null or [] clears (falls back to mention_accounts, then the product's X handle). */
   replyTagAccounts?: string[] | null;
   maxPostAgeDays?: number | null;
+  searchContext?: string;
+  replyLength?: "very-short" | "short" | "medium" | "long" | "mixed";
 }
 
 /**
@@ -420,6 +422,8 @@ export function updateCampaign(params: UpdateCampaignParams): Promise<{
         : {}),
       ...(params.replyApproach ? { reply_approach: params.replyApproach } : {}),
       ...(params.maxPostAgeDays !== undefined ? { max_post_age_days: params.maxPostAgeDays } : {}),
+      ...(params.searchContext !== undefined ? { search_context: params.searchContext } : {}),
+      ...(params.replyLength !== undefined ? { reply_length: params.replyLength } : {}),
       ...(params.replyTagAccounts !== undefined
         ? { reply_tag_accounts: params.replyTagAccounts }
         : {}),
