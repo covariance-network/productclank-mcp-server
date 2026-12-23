@@ -13,7 +13,7 @@
 
 import crypto from "node:crypto";
 import express from "express";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { registerTools, type ToolProfile } from "./tools/index.js";
@@ -66,6 +66,8 @@ interface McpEndpoint {
    * means "nothing running and nothing recent", never "started a while ago".
    */
   readonly inFlight: Map<string, number>;
+  /** Owner-only tools of each session, still disabled. Removed once enabled. */
+  readonly ownerTools: Map<string, RegisteredTool[]>;
 }
 
 function createEndpointState(profile: ToolProfile, path: string): McpEndpoint {
@@ -75,6 +77,7 @@ function createEndpointState(profile: ToolProfile, path: string): McpEndpoint {
     transports: new Map(),
     lastSeenAt: new Map(),
     inFlight: new Map(),
+    ownerTools: new Map(),
   };
 }
 
@@ -100,6 +103,7 @@ function forgetSession(ep: McpEndpoint, sessionId: string): void {
   ep.transports.delete(sessionId);
   ep.lastSeenAt.delete(sessionId);
   ep.inFlight.delete(sessionId);
+  ep.ownerTools.delete(sessionId);
 }
 
 // Close transports idle longer than the configured TTL. Unauthenticated
@@ -134,13 +138,33 @@ function sweepIdleSessions(endpoints: readonly McpEndpoint[]): void {
   }
 }
 
-function createMcpServer(profile: ToolProfile): McpServer {
+function createMcpServer(profile: ToolProfile): { server: McpServer; ownerTools: RegisteredTool[] } {
   const server = new McpServer(
     { name: "ProductClank", version: SERVER_VERSION },
     { instructions: serverInstructions(profile) }
   );
-  registerTools(server, profile);
-  return server;
+  const ownerTools = registerTools(server, profile);
+  return { server, ownerTools };
+}
+
+/**
+ * Does this request carry an owner's valid token? Discovery requests (initialize,
+ * tools/list) skip bearer auth, so their token, when they send one, is checked here.
+ * Any doubt means no: the owner-only tools then stay hidden.
+ */
+async function isOwnerRequest(req: express.Request): Promise<boolean> {
+  if (config.ownerUserIds.size === 0) return false;
+  let userId = req.auth?.extra?.userId;
+  if (!userId) {
+    const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
+    if (!token) return false;
+    try {
+      userId = (await tokenVerifier.verifyAccessToken(token)).extra?.userId;
+    } catch {
+      return false;
+    }
+  }
+  return typeof userId === "string" && config.ownerUserIds.has(userId);
 }
 
 // Enforce a valid access token on every MCP request. On missing/invalid tokens
@@ -215,6 +239,11 @@ function mountMcpEndpoint(profile: ToolProfile, path: string): McpEndpoint {
     if (sessionId && ep.transports.has(sessionId)) {
       beginRequest(ep, sessionId);
       try {
+        const hidden = ep.ownerTools.get(sessionId);
+        if (hidden && (await isOwnerRequest(req))) {
+          ep.ownerTools.delete(sessionId);
+          for (const tool of hidden) tool.enable();
+        }
         await ep.transports.get(sessionId)!.handleRequest(req, res, req.body);
       } finally {
         endRequest(ep, sessionId);
@@ -224,13 +253,16 @@ function mountMcpEndpoint(profile: ToolProfile, path: string): McpEndpoint {
 
     if (!sessionId) {
       // New session — create server + transport for THIS endpoint's profile.
-      const server = createMcpServer(ep.profile);
+      const { server, ownerTools } = createMcpServer(ep.profile);
+      const owner = ownerTools.length > 0 && (await isOwnerRequest(req));
+      if (owner) for (const tool of ownerTools) tool.enable();
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => crypto.randomUUID(),
         enableJsonResponse: jsonOnly,
         onsessioninitialized: (newSessionId) => {
           ep.transports.set(newSessionId, transport);
           touchSession(ep, newSessionId);
+          if (!owner && ownerTools.length > 0 && config.ownerUserIds.size > 0) ep.ownerTools.set(newSessionId, ownerTools);
         },
       });
       transport.onclose = () => {

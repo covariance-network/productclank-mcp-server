@@ -68,6 +68,8 @@ export const config = {
    */
   provisionSecret: process.env.MCP_PROVISION_SECRET ?? "",
   grantSecret: process.env.MCP_GRANT_SECRET ?? "",
+  /** ProductClank User ids that see the owner-only tools. Unset = nobody does. */
+  ownerUserIds: new Set((process.env.OWNER_USER_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean)),
 
   oauth: {
     issuer,

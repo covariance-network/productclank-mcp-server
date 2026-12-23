@@ -22,6 +22,7 @@ src/
 │   ├── aiCreators.ts   applyAiCreator, verifyAiCreator, getAiCreatorStatus
 │   ├── spaces.ts       listCampaignSpaces, createSpace, listSquads, hireSquad
 │   ├── posts.ts        getPostReplies
+│   ├── inboundPitches.ts listInboundPitches, decideInboundPitch (owner API, not the public Agents API)
 │   ├── support.ts      reportIssue, getSupportTickets
 │   ├── quoteAuthority.ts getQuoteAuthority, suggestQuotePeople, findQuoteMoments, startQuoteDrafts, getQuoteDrafts
 │   ├── authorize.ts    authorizeUser (server-side, OAuth callback)
@@ -45,6 +46,7 @@ src/
     ├── aiCreators.ts   registerAiCreatorTools     → apply_ai_creator, verify_ai_creator, get_ai_creator_status (every profile)
     ├── squads.ts       registerSquadTools         → create_space, find_squads, hire_squad (full profile only)
     ├── posts.ts        registerPostTools          → get_post_replies (full profile only)
+    ├── inboundPitches.ts registerInboundPitchTools → list_inbound_pitches, decide_inbound_pitch (owner only: hidden unless the session's user is in OWNER_USER_IDS)
     ├── support.ts      registerSupportTools       → report_issue, get_support_status
     ├── playbook.ts     registerPlaybook           → grow_product + setup_content_space prompts + productclank://capabilities resource
     └── index.ts        registerTools() — composes the above
