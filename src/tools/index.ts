@@ -10,7 +10,7 @@
  * tool is in the PostHog funnel without a per-tool tracking call.
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerProductTools } from "./products.js";
 import { registerCreditTools } from "./credits.js";
 import { registerBoostTools } from "./boost.js";
@@ -29,6 +29,7 @@ import { registerAiCreatorTools } from "./aiCreators.js";
 import { registerActionTaskTools } from "./actionTasks.js";
 import { registerPostTools } from "./posts.js";
 import { registerSquadTools } from "./squads.js";
+import { registerInboundPitchTools } from "./inboundPitches.js";
 import { registerPlaybook } from "./playbook.js";
 import { instrumentTools } from "./instrument.js";
 
@@ -56,10 +57,11 @@ import { instrumentTools } from "./instrument.js";
  */
 export type ToolProfile = "full" | "creator";
 
+/** Returns the owner-only tools, disabled: see ./inboundPitches.ts. */
 export function registerTools(
   rawServer: McpServer,
   profile: ToolProfile = "full"
-): void {
+): RegisteredTool[] {
   const server = instrumentTools(rawServer);
   registerProductTools(server, profile); // search_products, create_product
   registerCreditTools(server, profile); // check_balance, credit_history
@@ -91,4 +93,6 @@ export function registerTools(
   if (profile !== "creator") registerPostTools(server); // get_post_replies
   registerSupportTools(server); // report_issue, get_support_status (every profile)
   registerPlaybook(rawServer, profile); // grow_product + setup_content_space prompts + productclank://capabilities resource
+  // Owner only, hidden from every other session: list_inbound_pitches, decide_inbound_pitch
+  return profile === "creator" ? [] : registerInboundPitchTools(server);
 }

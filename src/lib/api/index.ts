@@ -25,3 +25,4 @@ export * from "./aiCreators.js";
 export * from "./actionTasks.js";
 export * from "./spaces.js";
 export * from "./posts.js";
+export * from "./inboundPitches.js";
