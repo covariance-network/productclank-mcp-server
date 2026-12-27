@@ -116,7 +116,7 @@ export function registerQuoteAuthorityTools(server: McpServer): void {
     {
       title: "Draft quote posts for one moment",
       description:
-        "Drafts quote posts for ONE moment from the latest find_quote_moments search: the user's caption names the person and topic and adds value on top (value_mode: workflow, breakdown, disagreement, example, implication or opinion — omit to let the drafter pick). Free. `url` must be a moment url from the latest search. Waits for the drafts (usually under a minute). The drafts also land in the user's Content queue. Show them, help the user edit one; they quote the person's post with it and post from their own account.",
+        "Drafts quote posts for ONE moment from the latest find_quote_moments search: the caption opens straight on the point and adds value on top, without naming the person, because the quoted post shows who said it (value_mode: workflow, breakdown, disagreement, example, implication or opinion — omit to let the drafter pick). Free. `url` must be a moment url from the latest search. Waits for the drafts (usually under a minute). The drafts also land in the user's Content queue. Show them, help the user edit one; they quote the person's post with it and post from their own account.",
       inputSchema: {
         space_id: spaceId,
         url: z.string().url().describe("The moment's url (the person's own X post) from the latest search."),
