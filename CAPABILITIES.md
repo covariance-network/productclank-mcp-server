@@ -85,6 +85,8 @@ Legend: ✅ live · 🔜 planned (tier) · 🚫 excluded
 | `GET /agents/squads` | ✅ | `find_squads` (ProductClank network self-serve first, then brokered squads; full profile only) |
 | `POST /agents/squads/hire` | ✅ | `hire_squad` (`productclank` → plays; other squads → brokered request behind `confirmed: true`; full profile only) |
 | `POST /agents/spaces/join` | ✅ | `join_space` (invite code → the acting user joins the space; idempotent) |
+| `GET /agents/games` | ✅ | `get_game_status` (rank, points, open reply and quote tasks; full profile only) |
+| `POST /agents/games/join` | ✅ | `join_game` (optional community invite code; the user picks their community; full profile only) |
 | `GET /agents/participate/campaigns` | ✅ | `find_open_campaigns` (public + the user's community campaigns) |
 | `GET /agents/participate/campaigns/{id}` | ✅ | `get_campaign_brief` |
 | `POST /agents/participate/campaigns/{id}/submissions` | ✅ | `submit_campaign_work` (pending → owner review → Stars/points) |

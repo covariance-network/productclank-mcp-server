@@ -121,6 +121,8 @@ export function joinSpace(params: { callerUserId: string; inviteCode: string }):
   role: string;
   already_member: boolean;
   space_url: string;
+  /** The squad games this community plays now. */
+  games?: { game: string; name: string; url: string }[];
 }> {
   return request(params.callerUserId, "/agents/spaces/join", {
     method: "POST",

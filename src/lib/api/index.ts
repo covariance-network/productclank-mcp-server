@@ -15,6 +15,7 @@ export * from "./content.js";
 export * from "./contentStudio.js";
 export * from "./campaigns.js";
 export * from "./participation.js";
+export * from "./games.js";
 export * from "./support.js";
 export * from "./scout.js";
 export * from "./growthAssistant.js";

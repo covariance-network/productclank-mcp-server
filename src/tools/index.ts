@@ -18,6 +18,7 @@ import { registerContentTools } from "./content.js";
 import { registerContentStudioTools } from "./contentStudio.js";
 import { registerCampaignTools } from "./campaigns.js";
 import { registerParticipationTools } from "./participation.js";
+import { registerGameTools } from "./games.js";
 import { registerSupportTools } from "./support.js";
 import { registerScoutTools } from "./scout.js";
 import { registerGrowthAssistantTools } from "./growthAssistant.js";
@@ -79,6 +80,8 @@ export function registerTools(
   registerContentStudioTools(server); // list_content_spaces, get_content_workspace, setup_content_space, manage_content_topics, write_content_candidates, get_content_queue, get_content_draft, revise_content_draft, teach_content_voice, attach_content_image, publish_content_draft
   registerCampaignTools(server, profile); // create/list/get_campaign, run/get_research, generate/get/review_posts, regenerate_replies, skip_posts, get_campaign_activity/results, update_campaign, set_campaign_schedule, add_delegate
   registerParticipationTools(server, profile); // find_opportunities, hold_opportunity, release_opportunity, submit_participation, get_earnings, join_space, find_open_campaigns, get_campaign_brief, submit_campaign_work, get_my_submissions
+  // Squad games include reposts of members' posts, an engagement signal — full profile only.
+  if (profile !== "creator") registerGameTools(server); // get_game_status, join_game
   // Hire a squad / create a community squad. The self-serve plays name boost_post, so full profile only.
   if (profile !== "creator") registerSquadTools(server); // create_space, find_squads, hire_squad
   // Scout BD outreach — not commissioned content, so not in the creator profile.
