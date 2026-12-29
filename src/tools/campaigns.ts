@@ -321,6 +321,12 @@ export function registerCampaignTools(
           .describe(
             "One or two sentences on what conversations to find and why the product is relevant to them. Write it from having actually read the product's site and this conversation — who the audience is, what pain they voice, what makes the product a natural mention. This steers both discovery and the relevance gate, so a generic sentence produces generic (billed) posts. It cannot enforce hard limits: the relevance check does not see post dates or follower counts, so set max_post_age_days for recency."
           ),
+        language: z
+          .enum(["he", "es", "pt", "fr"])
+          .optional()
+          .describe(
+            "X only. The language of the posts to find and of the drafts: he (Hebrew), es (Spanish), pt (Portuguese), fr (French). Omit for English. Set it when the audience posts in that language. Keywords are searched as given, so write them in that language, as native speakers really type them (tool names like Claude or SEO can stay in English)."
+          ),
         max_post_age_days: z
           .number()
           .int()
@@ -424,6 +430,7 @@ export function registerCampaignTools(
           replyApproach: args.reply_approach,
           replyTagAccounts: args.reply_tag_accounts,
           maxPostAgeDays: args.max_post_age_days,
+          language: args.language,
           visibility: args.visibility ?? "private",
           postVisibility: args.post_visibility,
           platform: args.platform,
@@ -1056,6 +1063,13 @@ export function registerCampaignTools(
           .describe(
             "X only, for 'flag': up to 2 handles to tag, brand first then founder (brand, personal or both). REPLACES the list; null or [] clears it (falls back to mention_accounts, then the product's X handle)."
           ),
+        language: z
+          .enum(["he", "es", "pt", "fr"])
+          .nullable()
+          .optional()
+          .describe(
+            "X only. The language of the posts to find and of the drafts: he (Hebrew), es (Spanish), pt (Portuguese), fr (French). null = English. Applies from the next generate_posts run. Keywords are NOT translated: in the same call, add keywords in the new language and remove the old ones."
+          ),
         max_post_age_days: z
           .number()
           .int()
@@ -1104,6 +1118,7 @@ export function registerCampaignTools(
           replyApproach: args.reply_approach,
           replyTagAccounts: args.reply_tag_accounts,
           maxPostAgeDays: args.max_post_age_days,
+          language: args.language,
           searchContext: args.search_context,
           replyLength: args.reply_length,
         });
