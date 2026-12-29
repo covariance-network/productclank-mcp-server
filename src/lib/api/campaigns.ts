@@ -25,7 +25,12 @@ export interface CampaignSummary {
   admin_url: string;
 }
 
+export const CAMPAIGN_LANGUAGES = ["he", "es", "pt", "fr"] as const;
+export type CampaignLanguage = (typeof CAMPAIGN_LANGUAGES)[number];
+
 export interface CreateCampaignParams {
+  /** X only: search + draft language. Omit = English. */
+  language?: CampaignLanguage;
   callerUserId: string;
   productId: string;
   title: string;
@@ -146,6 +151,7 @@ export function createCampaign(params: CreateCampaignParams): Promise<{
       ...(params.replyTagAccounts ? { reply_tag_accounts: params.replyTagAccounts } : {}),
       ...(params.minFollowerCount != null ? { min_follower_count: params.minFollowerCount } : {}),
       ...(params.maxPostAgeDays != null ? { max_post_age_days: params.maxPostAgeDays } : {}),
+      ...(params.language ? { language: params.language } : {}),
       ...(params.visibility ? { visibility: params.visibility } : {}),
       ...(params.postVisibility ? { post_visibility: params.postVisibility } : {}),
       ...(params.platform ? { platform: params.platform } : {}),
@@ -352,6 +358,8 @@ export function addDelegate(params: {
 }
 
 export interface UpdateCampaignParams {
+  /** X only: search + draft language. Omit or null = English. */
+  language?: CampaignLanguage | null;
   callerUserId: string;
   campaignId: string;
   addKeywords?: string[];
@@ -422,6 +430,7 @@ export function updateCampaign(params: UpdateCampaignParams): Promise<{
         : {}),
       ...(params.replyApproach ? { reply_approach: params.replyApproach } : {}),
       ...(params.maxPostAgeDays !== undefined ? { max_post_age_days: params.maxPostAgeDays } : {}),
+      ...(params.language !== undefined ? { language: params.language } : {}),
       ...(params.searchContext !== undefined ? { search_context: params.searchContext } : {}),
       ...(params.replyLength !== undefined ? { reply_length: params.replyLength } : {}),
       ...(params.replyTagAccounts !== undefined
