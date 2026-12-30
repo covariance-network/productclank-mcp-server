@@ -153,8 +153,8 @@ post. Confirm the campaign appears in the user's **My Campaigns** on the webapp.
 - **Announce each new capability in a tool RESULT too** (a `*_tip` /
   `user_note` field on the result where the user would want it), with a web UI
   fallback. Results always come from the live server, so this reaches sessions
-  whose tool definitions predate the release. Example: `digestTip` in
-  `src/tools/campaigns.ts`.
+  whose tool definitions predate the release. Examples: `digestTip` in
+  `src/tools/campaigns.ts`, `dailyUpdate` in `src/tools/dailyUpdate.ts`.
 
 ---
 

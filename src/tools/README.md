@@ -49,6 +49,7 @@ src/
     ├── posts.ts        registerPostTools          → get_post_replies (full profile only)
     ├── inboundPitches.ts registerInboundPitchTools → list_inbound_pitches, decide_inbound_pitch (owner only: hidden unless the session's user is in OWNER_USER_IDS)
     ├── support.ts      registerSupportTools       → report_issue, get_support_status
+    ├── dailyUpdate.ts  dashboard link + how to show found posts (get_posts), the daily task offered by set_campaign_schedule
     ├── playbook.ts     registerPlaybook           → grow_product + setup_content_space prompts + productclank://capabilities resource
     └── index.ts        registerTools() — composes the above
 ```
@@ -96,7 +97,7 @@ src/
 | `attach_content_image` | contentStudio | `POST` / `DELETE /agents/content/media` (image by https URL or base64; `remove` detaches) | free |
 | `publish_content_draft` | contentStudio | `GET` (accounts) / `POST` (post now or schedule; `quote_url`; preview until `confirmed`) / `DELETE` (`cancel`) `/agents/content/publish` | 1 cr per post on Post for Me; free on own Typefully |
 | `list_spaces` | campaigns | `GET /agents/spaces` | free |
-| `create_campaign` | campaigns | `POST /agents/campaigns` (`space_id` + `members_only` = members-only in a space) | 10 cr |
+| `create_campaign` | campaigns | `POST /agents/campaigns` (`space_id` + `members_only` = members-only in a space; private = `digest_enabled: true` unless told otherwise) | 10 cr |
 | `list_campaigns` / `get_campaign` / `get_posts` | campaigns | `GET /agents/campaigns{,/{id},/{id}/posts}` | free |
 | `run_research` / `get_research` | campaigns | `POST/GET /agents/campaigns/{id}/research` | free |
 | `generate_posts` | campaigns | `POST /agents/campaigns/{id}/generate-posts` with `async: true` (`max_posts` caps the run); returns a `run_id` at once | 12 cr/post, up to the campaign's per-run size |

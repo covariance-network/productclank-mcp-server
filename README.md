@@ -80,16 +80,16 @@ Works in any MCP client that supports remote servers with OAuth (Claude web/desk
 |---|---|---|
 | `search_products` | Resolve your ProductClank products to a `product_id` | free |
 | `create_product` | List a product from just its website URL (token-free listing, auto-filled) | free |
-| `create_campaign` | Create a discovery campaign: continuously find relevant posts + draft community replies | 10 cr |
+| `create_campaign` | Create a discovery campaign: continuously find relevant posts + draft community replies. A private one starts with a free daily email of the new posts and drafts (`digest_enabled: false` turns it off) | 10 cr |
 | `run_research` / `get_research` | Topic & competitor analysis — the free pre-flight before spending | free |
 | `generate_posts` | Run discovery: scrape matching posts and draft a reply for each | 12 cr/post |
-| `list_campaigns` / `get_campaign` / `get_posts` | Campaign inventory, config + stats, discovered posts & drafts | free |
+| `list_campaigns` / `get_campaign` / `get_posts` | Campaign inventory, config + stats, discovered posts & drafts with the dashboard link | free |
 | `review_posts` | AI-score posts against relevancy rules, prune the irrelevant (dry-run billed too) | 2 cr/post |
 | `regenerate_replies` | Redraft selected replies with an edit request | 5 cr/reply |
 | `get_campaign_activity` | What's new since the last check — posts found, replies claimed, live links to what went out | free |
 | `get_campaign_results` | Spend vs outcomes: the funnel, approval + survival rates, cost per usable reply | free |
 | `update_campaign` | Merge keywords, enable the discovery sources research found, move the relevance bar, pause/resume, re-aim the platform targeting, change who posts the drafts | free |
-| `set_campaign_schedule` | Put discovery on a schedule so it keeps finding conversations between sessions. Shows the projected daily cost and requires an explicit yes before enabling | free to set · 12cr per post found |
+| `set_campaign_schedule` | Put discovery on a schedule so it keeps finding conversations between sessions. Shows the projected daily cost and requires an explicit yes before enabling. Then returns a ready-made daily update (links, full drafts, dashboard) for the assistant to schedule if the user wants it | free to set · 12cr per post found |
 | `add_delegate` | Hand a campaign to a human to manage in the web app | free |
 | `boost_post` <br>_(`/mcp` only — see [Endpoints](#endpoints))_ | Rally the community to engage a specific post — AI-drafted replies or quote posts at 20 cr per draft (`count` 1–10, default 10 = 200 cr; quote posts X only — a repost with each member's own text, landing in their followers' feeds), 30 likes, 10 bookmarks (X only) or 10 reposts (300 cr). Auto-detects platform from the URL: **X, Instagram, TikTok, LinkedIn, Reddit, Farcaster, YouTube** | 20 cr/draft or 300 cr |
 

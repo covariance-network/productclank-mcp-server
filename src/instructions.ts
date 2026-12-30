@@ -56,10 +56,14 @@ const BUDGET = `Turning a budget into a plan:
 // create tool now takes space_id; the model must ask where a campaign runs.
 const WHERE_IT_RUNS = `Where a campaign runs: before creating ANY campaign, call list_spaces (free). If the user has a space, ask "the ProductClank network, or only <space name>'s members?" — a campaign cannot move between the two later. For members-only, pass the space's id as space_id (create_campaign: space_id + members_only: true). Members earn Stars; nothing reaches the ProductClank network. A space with 0 members cannot run a campaign yet.`;
 
+// 2026-12-30: posts were relayed without links or with the draft summarized, so
+// the user could not act on them. Same three things as ./tools/dailyUpdate.ts.
+const SHOW_POSTS = `Whenever you show found posts, give each post's link, its full draft reply and the dashboard link.`;
+
 const PLAYS: Record<ToolProfile, string> = {
   full: `Pick the play from the user's goal:
 - A launch or announcement post needs reach → boost_post on 1–2 anchor posts. Any count works: one reply, three quote posts, ten reposts. Several people replying to, quoting or reposting ONE post is ALWAYS boost_post — never an action campaign (it allows one task per place and would refuse the rest).
-- Be in the conversations where buyers already talk → create_campaign (discovery). On LinkedIn and Reddit, run it private and have the user (or their team) post the drafts — that gets the best results there. Turn on set_campaign_schedule only once drafts are actually being posted.
+- Be in the conversations where buyers already talk → create_campaign (discovery). On LinkedIn and Reddit, run it private and have the user (or their team) post the drafts — that gets the best results there. Turn on set_campaign_schedule only once drafts are actually being posted; then offer the daily update it returns. ${SHOW_POSTS}
 - "What does ChatGPT / Claude say about my product?" → create_ai_visibility_check (dry_run first; one flat fee, the report is free) → get_ai_visibility_results → generate_ai_visibility_report once it ends.
 - A video needs to be watched to the end → create_watch_quiz. A TikTok needing replies, likes and a quiz in one ask → launch_tiktok_campaign.
 - Creators making original content about the product → suggest_content_campaign (free dry-run) → create_content_campaign → set_content_bounty. Creators are paid from a cash bounty the user deposits (they pay it at the fund_url the tool returns), so budget the launch fee plus the pool.
@@ -71,7 +75,7 @@ const PLAYS: Record<ToolProfile, string> = {
 Combine plays when the budget allows. Before every paid call, tell the user what it costs in credits and dollars and get a yes.
 ${WHERE_IT_RUNS}`,
   creator: `Pick the play from the user's goal:
-- Be in the conversations where buyers already talk → create_campaign (discovery); creators write their own replies from their own accounts. On LinkedIn and Reddit, run it private and have the user (or their team) post the drafts — that gets the best results there.
+- Be in the conversations where buyers already talk → create_campaign (discovery); creators write their own replies from their own accounts. On LinkedIn and Reddit, run it private and have the user (or their team) post the drafts — that gets the best results there. When set_campaign_schedule goes on, offer the daily update it returns. ${SHOW_POSTS}
 - Creators making original content about the product → suggest_content_campaign (free dry-run) → create_content_campaign → set_content_bounty. Creators are paid from a cash bounty the user deposits (they pay it at the fund_url the tool returns), so budget the launch fee plus the pool.
 - The brand's own posts → the setup_content_space prompt.
 Before every paid call, tell the user what it costs in credits and dollars and get a yes.

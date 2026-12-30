@@ -71,8 +71,8 @@ import type { ToolProfile } from "./index.js";
 import { z } from "zod";
 import * as api from "../lib/api/index.js";
 import { ApiError } from "../lib/api/client.js";
-import { config } from "../config.js";
 import { scaleHint } from "./scaleHint.js";
+import { dailyUpdate, dashboardUrl, HOW_TO_SHOW_POSTS } from "./dailyUpdate.js";
 import { waitForRunChange, type ProgressExtra } from "./runWait.js";
 import {
   getNetworkEvidence,
@@ -114,6 +114,10 @@ function digestTip(adminUrl: string): { digest_tip: string } {
   };
 }
 
+/** Said when a new campaign starts with the digest on: nobody should learn of it from their inbox. */
+const DIGEST_ON_NOTE =
+  "The daily email is on: around 06:00 UTC, on days with new posts, the user (and anyone added with add_delegate) gets each new post with its link and draft reply. Tell them so, and that they can stop it with the link in the email or by asking you (update_campaign digest_enabled:false).";
+
 /** digestTip unless the campaign already has the digest on (or can't be read). */
 async function digestTipIfOff(
   userId: string,
@@ -126,6 +130,18 @@ async function digestTipIfOff(
   } catch {
     return {};
   }
+}
+
+/** The daily task to offer when a schedule goes on, plus the email if it is off. */
+async function scheduleFollowUp(userId: string, campaignId: string): Promise<Record<string, unknown>> {
+  const campaign = await api
+    .getCampaign({ callerUserId: userId, campaignId })
+    .then((r) => r.campaign)
+    .catch(() => null);
+  return {
+    ...dailyUpdate({ ...campaign, id: campaignId }, { justScheduled: true }),
+    ...(campaign && campaign.digest_enabled !== true ? digestTip(dashboardUrl(campaignId)) : {}),
+  };
 }
 
 function dormantFindings(result: SourceStatus): { source: string; count: number }[] {
@@ -406,6 +422,12 @@ export function registerCampaignTools(
           .describe(
             "true = run the campaign MEMBERS-ONLY in space_id: drafts reach only that space's members (Stars), never the ProductClank network; visibility / post_visibility are ignored and there is no held mode (drafts reach members as soon as generate_posts makes them). Requires space_id. Default false."
           ),
+        digest_enabled: z
+          .boolean()
+          .optional()
+          .describe(
+            "Daily email of the new posts, each with its link and draft reply, to the user and any delegates; only on days with new posts, with an unsubscribe link. Default: true on a private campaign, false on a public or members-only one. Pass false if the user does not want email."
+          ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
@@ -416,6 +438,11 @@ export function registerCampaignTools(
         return errorResult("members_only needs space_id — call list_spaces and ask the user which space.");
       }
       const membersOnly = args.members_only === true;
+      // The user posts a private campaign's drafts, so they must hear about new
+      // ones: the email starts on. Community-posted drafts don't wait for them.
+      const digestEnabled =
+        args.digest_enabled ??
+        (!membersOnly && (args.visibility ?? "private") === "private" ? true : undefined);
       try {
         const result = await api.createCampaign({
           callerUserId: userId,
@@ -436,6 +463,7 @@ export function registerCampaignTools(
           platform: args.platform,
           targetSubreddits: args.target_subreddits,
           targetYoutubeChannels: args.target_youtube_channels,
+          digestEnabled,
           ...(membersOnly ? { spaceId: args.space_id } : { ownerSpaceId: args.space_id }),
         });
         if (membersOnly) {
@@ -450,7 +478,8 @@ export function registerCampaignTools(
             next_step:
               "Topic research is computing in the background (~30s). Call get_research, then generate_posts when the user is ready — drafts go to the space's members as soon as they exist.",
             user_note:
-              "This campaign runs ONLY for the space's members: they see the drafted replies, post them from their own accounts and earn Stars. Nothing reaches the ProductClank network.",
+              "This campaign runs ONLY for the space's members: they see the drafted replies, post them from their own accounts and earn Stars. Nothing reaches the ProductClank network." +
+              (result.campaign.digest_enabled ? ` ${DIGEST_ON_NOTE}` : ""),
           });
         }
         const isPublic = (args.visibility ?? "private") === "public";
@@ -471,16 +500,20 @@ export function registerCampaignTools(
             : {}),
           next_step:
             "Topic research is computing in the background (~30s). Call get_research to read the expanded keywords and competitor angles before spending credits on generate_posts.",
-          user_note: isPublic
+          user_note: (isPublic
             ? "This campaign is PUBLIC: once posts are discovered, the drafted replies go into the ProductClank earn feed and community members can claim and post them. Each network-posted reply costs credits, and the proof of every one shows up in the workbench for review."
-            : "This campaign is PRIVATE: drafted replies land in the user's workbench and nothing is posted anywhere until they post it. If they'd rather not do the posting themselves, the community can do it for them — offer the choice below.",
+            : "This campaign is PRIVATE: drafted replies land in the user's workbench and nothing is posted anywhere until they post it. If they'd rather not do the posting themselves, the community can do it for them — offer the choice below.") +
+            (result.campaign.digest_enabled ? ` ${DIGEST_ON_NOTE}` : ""),
           decision_offer: distributionOffer(
             isPublic,
             result.campaign.admin_url,
             evidence
           ),
-          // New campaigns start with the digest off.
-          ...(isPublic ? {} : digestTip(result.campaign.admin_url)),
+          // Off because the user said so: don't offer it again. Off for any
+          // other reason (an API without the field yet): offer it.
+          ...(isPublic || result.campaign.digest_enabled || args.digest_enabled === false
+            ? {}
+            : digestTip(result.campaign.admin_url)),
         });
       } catch (error) {
         return toolError(error, "Campaign creation failed");
@@ -528,8 +561,15 @@ export function registerCampaignTools(
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
       try {
-        const result = await api.getCampaign({ callerUserId: userId, campaignId: campaign_id });
-        return textResult({ campaign: result.campaign, stats: result.stats });
+        const { campaign, stats } = await api.getCampaign({ callerUserId: userId, campaignId: campaign_id });
+        return textResult({
+          campaign,
+          stats,
+          // Schedules set before the daily task existed: the user can still ask for it.
+          ...(campaign.schedule?.enabled && campaign.is_active !== false
+            ? dailyUpdate({ ...campaign, id: campaign_id }, { justScheduled: false })
+            : {}),
+        });
       } catch (error) {
         return toolError(error, "Campaign fetch failed");
       }
@@ -595,7 +635,7 @@ export function registerCampaignTools(
     // proof) belongs on THIS result, not only back at create time.
     const visibility =
       typeof result.visibility === "string" ? result.visibility : null;
-    const adminUrl = `${config.webappUrl}/amplify/workbench/${campaign_id}`;
+    const adminUrl = dashboardUrl(campaign_id);
     const offer =
       visibility === "private"
         ? {
@@ -615,7 +655,8 @@ export function registerCampaignTools(
             ? "Nothing has been posted. These drafts sit in the workbench until the user posts them. Read them with get_posts, prune with review_posts, and redraft with regenerate_replies — and since the drafts now exist, this is the moment to relay the decision below: the user can post them themselves, or the community can. The offer carries real example links."
             : "Nothing has been posted. On a private campaign (the default here) these drafts sit in the workbench until the user posts them; on a public one they enter the community earn feed. Read them with get_posts, prune with review_posts, and redraft with regenerate_replies before anything goes out.",
       next_step:
-        "get_posts (free) to read what was found, then review_posts with dry_run:true to see which are worth keeping.",
+        "get_posts (free) to read what was found, and show the user each post's link, its full draft reply and dashboard_url. Then review_posts with dry_run:true to see which are worth keeping.",
+      dashboard_url: adminUrl,
       ...offer,
       ...(visibility === "private" ? await digestTipIfOff(userId, campaign_id, adminUrl) : {}),
     };
@@ -739,7 +780,7 @@ export function registerCampaignTools(
     {
       title: "Read discovered posts & reply drafts",
       description:
-        "Read a campaign's discovered posts with their drafted replies. Free. Use after generate_posts to inspect what was found, then review_posts / regenerate_replies / skip_posts to refine.",
+        "Read a campaign's discovered posts with their drafted replies, newest first. Free. Show the user each post's link, its full draft reply and the dashboard link (dashboard_url). Use after generate_posts to inspect what was found, then review_posts / regenerate_replies / skip_posts to refine.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
@@ -753,16 +794,22 @@ export function registerCampaignTools(
       const userId = getUserId(extra as ToolExtra);
       if (!userId) return errorResult(NOT_AUTHED);
       try {
-        return textResult(
-          await api.getPosts({
-            callerUserId: userId,
-            campaignId: campaign_id,
-            limit,
-            offset,
-            status,
-            includeReplies: include_replies,
-          })
-        );
+        const result = await api.getPosts({
+          callerUserId: userId,
+          campaignId: campaign_id,
+          limit,
+          offset,
+          status,
+          includeReplies: include_replies,
+        });
+        // The links go first: a long list can be cut off before its end.
+        return textResult({
+          dashboard_url: dashboardUrl(campaign_id),
+          ...(result.posts.length > 0 && include_replies !== false
+            ? { how_to_show: HOW_TO_SHOW_POSTS }
+            : {}),
+          ...result,
+        });
       } catch (error) {
         return toolError(error, "Posts fetch failed");
       }
@@ -914,7 +961,11 @@ export function registerCampaignTools(
           ...result,
           user_note: summary.quiet
             ? "Nothing new since the last check — no posts discovered and no replies claimed. That is normal for a private campaign between discovery runs; it is worth looking at only if it keeps repeating after a generate_posts run."
-            : `Since the last check: ${summary.new_posts} new post(s) found and ${summary.replies_claimed} reply(ies) claimed, ${summary.replies_posted} of them already posted. Give the user the live links (posted_url) — those are real replies on their behalf.`,
+            : `Since the last check: ${summary.new_posts} new post(s) found and ${summary.replies_claimed} reply(ies) claimed, ${summary.replies_posted} of them already posted. Give the user the live links (posted_url) — those are real replies on their behalf.${
+                summary.new_posts > 0
+                  ? " For the new posts, get_posts has the drafts: show each post's link, its full draft reply and the dashboard link (campaign.admin_url)."
+                  : ""
+              }`,
           next_step:
             "Pass `checked_at` back as `since` next time so this stays a running log rather than a repeat.",
         });
@@ -983,7 +1034,7 @@ export function registerCampaignTools(
     {
       title: "Tune a running campaign",
       description:
-        "Adjust a live campaign without recreating it. Free, though the next generate_posts run bills as usual. Keywords merge. Use `sources` to apply what run_research found (its findings stay dormant until their source is on), `relevance_threshold` when discovery is noisy, `max_post_age_days` to limit how old found posts may be, `is_active:false` to pause, `digest_enabled` for a daily email of new drafts (offer it on a private campaign). Flipping `visibility` to public also releases the drafts already found, so get the user's yes first. `platform` can change only before the first post is discovered. Changes apply to the NEXT generate_posts run; existing posts are not re-scored.",
+        "Adjust a live campaign without recreating it. Free, though the next generate_posts run bills as usual. Keywords merge. Use `sources` to apply what run_research found (its findings stay dormant until their source is on), `relevance_threshold` when discovery is noisy, `max_post_age_days` to limit how old found posts may be, `is_active:false` to pause, `digest_enabled` for a daily email of new drafts (on by default for new private campaigns). Flipping `visibility` to public also releases the drafts already found, so get the user's yes first. `platform` can change only before the first post is discovered. Changes apply to the NEXT generate_posts run; existing posts are not re-scored.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         add_keywords: z
@@ -1237,12 +1288,9 @@ export function registerCampaignTools(
             "Tell the user how to stop it: ask you to turn it off, or toggle it in the workbench.",
             ...blockers,
           ].join(" "),
-          // A schedule finds posts while nobody is looking; the digest is how they hear about them.
-          ...(await digestTipIfOff(
-            userId,
-            args.campaign_id,
-            `${config.webappUrl}/amplify/workbench/${args.campaign_id}`
-          )),
+          // A schedule finds posts while nobody is looking: the daily email and
+          // the daily task are how the user hears about them.
+          ...(await scheduleFollowUp(userId, args.campaign_id)),
         });
       } catch (error) {
         // The confirmation gate is a DECISION, not a failure. The backend
@@ -1311,7 +1359,7 @@ export function registerCampaignTools(
     {
       title: "Hand a campaign to a human",
       description:
-        "Add a ProductClank user as a delegate on a campaign so they can view and manage it from the webapp's My Campaigns page. Free. Useful to hand oversight of an agent-created campaign to its human owner (the connected user's own id works too).",
+        "Add a ProductClank user as a delegate on a campaign so they can view and manage it from the webapp's My Campaigns page. Free. Useful to hand oversight of an agent-created campaign to its human owner (the connected user's own id works too). While the campaign's daily email is on, they get it too.",
       inputSchema: {
         campaign_id: z.string().describe("Campaign id from create_campaign or list_campaigns"),
         user_id: z.string().describe("ProductClank User id to grant webapp access to"),
