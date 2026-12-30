@@ -65,6 +65,8 @@ export interface CreateCampaignParams {
   /** AUDIENCE: run members-only in this space (`space_id`) — Stars, never the
    *  public network. Not the same as ownerSpaceId (filing only). */
   spaceId?: string;
+  /** Start with the daily email of new posts + drafts on. Omit = off. */
+  digestEnabled?: boolean;
 }
 
 /**
@@ -128,7 +130,7 @@ export function analyzeUrlForCampaign(params: AnalyzeUrlParams): Promise<{
 
 export function createCampaign(params: CreateCampaignParams): Promise<{
   success: boolean;
-  campaign: CampaignSummary & { keywords: string[] };
+  campaign: CampaignSummary & { keywords: string[]; digest_enabled?: boolean };
   credits: { credits_used: number; credits_remaining: number };
   platform_note?: string;
   targeting_notes?: string[];
@@ -155,6 +157,7 @@ export function createCampaign(params: CreateCampaignParams): Promise<{
       ...(params.visibility ? { visibility: params.visibility } : {}),
       ...(params.postVisibility ? { post_visibility: params.postVisibility } : {}),
       ...(params.platform ? { platform: params.platform } : {}),
+      ...(params.digestEnabled != null ? { digest_enabled: params.digestEnabled } : {}),
       ...(params.targetSubreddits ? { target_subreddits: params.targetSubreddits } : {}),
       ...(params.targetYoutubeChannels
         ? { target_youtube_channels: params.targetYoutubeChannels }
@@ -181,10 +184,20 @@ export function listCampaigns(params: {
   return request(params.callerUserId, `/agents/campaigns?${qs.toString()}`, { method: "GET" });
 }
 
+/** GET /agents/campaigns/{id}: the fields the tools read; the rest passes through. */
+export interface CampaignDetail extends Record<string, unknown> {
+  title?: string | null;
+  is_active?: boolean | null;
+  /** Who can post its drafts: private | held | public | members. */
+  drafts?: string;
+  digest_enabled?: boolean;
+  schedule?: { enabled: boolean };
+}
+
 export function getCampaign(params: {
   callerUserId: string;
   campaignId: string;
-}): Promise<{ success: boolean; campaign: Record<string, unknown>; stats: Record<string, unknown> }> {
+}): Promise<{ success: boolean; campaign: CampaignDetail; stats: Record<string, unknown> }> {
   const qs = new URLSearchParams();
   return request(params.callerUserId, `/agents/campaigns/${params.campaignId}?${qs.toString()}`, { method: "GET" });
 }
