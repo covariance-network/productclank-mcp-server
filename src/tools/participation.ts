@@ -210,6 +210,9 @@ export function registerParticipationTools(
           role: result.role,
           already_member: result.already_member,
           space_url: result.space_url,
+          ...(result.games?.length
+            ? { games: result.games, games_note: "This community plays a squad game now. Its tasks are not in the space's own lists: offer join_game with `game`." }
+            : {}),
           next_step:
             "Show the user what this space is working on now: call find_opportunities with this space_id (it returns only this space's drafts) and find_open_campaigns (campaigns from it carry is_community: true and this space_id). Do not say a space has no drafts from the unfiltered list alone.",
         });

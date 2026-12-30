@@ -81,6 +81,7 @@ const ASSISTANT_PLAY: Record<ToolProfile, string> = {
  */
 const SCOUT_SECTION: Record<ToolProfile, string> = {
   full: `
+| get_game_status (squad games: rank, points, open tasks) / join_game | free |
 
 ## Scout (approved ProductClank scouts)
 | Tool | Cost |

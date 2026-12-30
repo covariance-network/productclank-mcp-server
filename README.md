@@ -105,6 +105,8 @@ Works in any MCP client that supports remote servers with OAuth (Claude web/desk
 | `find_squads` | Squads a brand can hire: the ProductClank network (self-serve) first, then house and community squads | free |
 | `hire_squad` | Hire a squad: the ProductClank network starts now (per-action credits); other squads send a request the team approves | free |
 | `join_space` | Join a community's distribution squad (a space) with the invite code its leader shared | free |
+| `get_game_status` | The user's squad games: rank, points, time left and open tasks | free |
+| `join_game` | Join a squad game, and with an invite code the community that plays it | free |
 | `find_open_campaigns` | Discover content & take-action campaigns the user can join — public ones plus their communities' | free |
 | `get_campaign_brief` | Read a campaign's full brief: what to create or do, judging criteria, rewards, deadline, remaining allowance | free |
 | `submit_campaign_work` | Submit the user's work: a content or action-proof URL, a hosted image/video made for the task (`media_url` — links only, no uploads), and/or a description. X posts are author-verified. Pending → owner review → Stars/points | earns |

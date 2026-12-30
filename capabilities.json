@@ -452,6 +452,20 @@
     },
     {
       "method": "GET",
+      "path": "/agents/games",
+      "mcp": "live",
+      "tool": "get_game_status",
+      "note": "Free. The acting user's running squad games, or one with ?game=<slug>: rank, points, open reply/quote tasks. Tasks are finished with hold_opportunity + submit_participation. Full profile only. Since v0.9.29."
+    },
+    {
+      "method": "POST",
+      "path": "/agents/games/join",
+      "mcp": "live",
+      "tool": "join_game",
+      "note": "Free. Joins a squad game, and with invite_code its community first. 409 pick_game / pick_community carry the choices, which the tool relays. Full profile only. Since v0.9.29."
+    },
+    {
+      "method": "GET",
       "path": "/agents/squads",
       "mcp": "live",
       "tool": "find_squads",
